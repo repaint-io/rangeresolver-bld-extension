@@ -91,6 +91,13 @@ public class BldDeps {
         };
     }
 
+    /**
+     * Forgets the resolutions read from {@code bld.deps}, so the next lookup reads the file again.
+     */
+    static void reload() {
+        resolutions = null;
+    }
+
     private static Resolutions resolutions() {
         if (resolutions == null) {
             var deps = getDepsFile();
@@ -129,7 +136,11 @@ public class BldDeps {
     }
 
     public static void writeRangeResolveSource(RangeResolver updated) throws IOException {
-        try (var writer = new FileWriter(getDepsFile())) {
+        writeRangeResolveSource(updated, getDepsFile());
+    }
+
+    static void writeRangeResolveSource(RangeResolver updated, File deps) throws IOException {
+        try (var writer = new FileWriter(deps)) {
             RepositoryWriter.writeRangeResolveSource(updated, writer);
         }
     }

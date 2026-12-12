@@ -1,0 +1,38 @@
+package io.repaint.rangeresolver.bld;
+
+import static io.repaint.rangeresolver.bld.TestScripts.parse;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.api.Test;
+import rife.bld.BaseProject;
+import rife.bld.dependencies.Dependency;
+import rife.bld.dependencies.Scope;
+import rife.bld.dependencies.Version;
+
+public class BldDepsProjectTest {
+
+    @Test
+    public void depsCommandsAreAvailableToSubclasses() {
+        var project = new BldDepsProject() {};
+
+        assertThat(project.buildCommands()).containsKeys("resolve-deps", "lock-deps", "verify-deps");
+    }
+
+    @Test
+    public void resolutionsAreAppliedToTheProjectsDependencies() {
+        var project = new BaseProject();
+        project.scope(Scope.compile)
+                .include(new Dependency("com.example", "a", Version.parse("1.0.0"), "jdk", "jar"))
+                .include(new Dependency("com.example", "untouched", Version.parse("1.0.0")));
+        project.scope(Scope.test).include(new Dependency("com.example", "b", Version.parse("1.0.0")));
+
+        BldResolveDepsOperation.applyResolutions(
+                project,
+                BldDeps.usableResolutions(parse("locked com.example:a:1.1.0;", "resolved com.example:b:2.0.0;")));
+
+        assertThat(project.scope(Scope.compile))
+                .extracting(Dependency::toString)
+                .containsExactlyInAnyOrder("com.example:a:1.1.0:jdk", "com.example:untouched:1.0.0");
+        assertThat(project.scope(Scope.test)).extracting(Dependency::toString).containsExactly("com.example:b:2.0.0");
+    }
+}

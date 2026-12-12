@@ -24,7 +24,9 @@ import java.util.Properties;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import rife.bld.BaseProject;
+import rife.bld.dependencies.Dependency;
 import rife.bld.dependencies.Scope;
+import rife.bld.dependencies.Version;
 import rife.bld.operations.AbstractOperation;
 
 public class BldResolveDepsOperation extends AbstractOperation<BldResolveDepsOperation> {
@@ -82,8 +84,36 @@ public class BldResolveDepsOperation extends AbstractOperation<BldResolveDepsOpe
 
         writeRangeResolveSource(updated);
         writeUpdatedBldWrapperProperties(BLD_WRAPPER_PROPERTIES, updated);
+        BldDeps.reload();
+        applyResolutions(project, BldDeps.usableResolutions(updated));
 
         System.out.println("Dependencies resolved.");
+    }
+
+    /**
+     * Moves the project's dependencies to their new resolutions. The build file read its versions from
+     * {@code bld.deps} before resolution ran, so without this, commands later in the same run, such as
+     * {@code download}, would still see the old versions.
+     */
+    static void applyResolutions(BaseProject project, Map<String, Resolved> resolutions) {
+        for (var scope : project.dependencies().keySet()) {
+            var dependencies = project.dependencies().scope(scope);
+            for (var dependency : java.util.List.copyOf(dependencies)) {
+                var key = "%s:%s".formatted(dependency.groupId(), dependency.artifactId());
+                if (resolutions.get(key) instanceof Some(var resolved)
+                        && !resolved.version().equals(dependency.version().toString())) {
+                    dependencies.remove(dependency);
+                    dependencies.add(new Dependency(
+                            dependency.groupId(),
+                            dependency.artifactId(),
+                            Version.parse(resolved.version()),
+                            dependency.classifier(),
+                            dependency.type(),
+                            dependency.exclusions(),
+                            dependency.parent()));
+                }
+            }
+        }
     }
 
     RepositoryResolver applyCooldown(RepositoryResolver resolver) {

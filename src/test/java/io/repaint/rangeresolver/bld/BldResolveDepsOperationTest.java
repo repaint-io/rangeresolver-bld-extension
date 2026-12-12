@@ -1,7 +1,7 @@
 package io.repaint.rangeresolver.bld;
 
 import static io.repaint.rangeresolver.bld.BldDeps.repositoryResolver;
-import static io.repaint.rangeresolver.bld.BldDepsOperation.EXTENSION_PATTERN;
+import static io.repaint.rangeresolver.bld.BldResolveDepsOperation.EXTENSION_PATTERN;
 import static io.repaint.rangeresolver.bld.TestScripts.parse;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
@@ -20,7 +20,7 @@ import rife.bld.dependencies.Dependency;
 import rife.bld.dependencies.Scope;
 import rife.bld.dependencies.Version;
 
-public class BldDepsOperationTest {
+public class BldResolveDepsOperationTest {
 
     @TempDir
     Path directory;
@@ -38,14 +38,14 @@ public class BldDepsOperationTest {
 
     @Test
     public void cooldownOverridesRepositoryResolver() {
-        var resolver = new BldDepsOperation().cooldown(7).applyCooldown(repositoryResolver());
+        var resolver = new BldResolveDepsOperation().cooldown(7).applyCooldown(repositoryResolver());
 
         assertThat(resolver).extracting("cooldownOverride").isEqualTo(Option.some(Duration.ofDays(7)));
     }
 
     @Test
     public void zeroCooldownDisablesCooldown() {
-        var resolver = new BldDepsOperation().cooldown(0).applyCooldown(repositoryResolver());
+        var resolver = new BldResolveDepsOperation().cooldown(0).applyCooldown(repositoryResolver());
 
         assertThat(resolver).extracting("cooldownOverride").isEqualTo(Option.some(Duration.ZERO));
     }
@@ -54,12 +54,12 @@ public class BldDepsOperationTest {
     public void noCooldownLeavesRepositoryResolverUnchanged() {
         var original = repositoryResolver();
 
-        assertThat(new BldDepsOperation().applyCooldown(original)).isSameAs(original);
+        assertThat(new BldResolveDepsOperation().applyCooldown(original)).isSameAs(original);
     }
 
     @Test
     public void negativeCooldownIsRejected() {
-        var operation = new BldDepsOperation().cooldown(-1);
+        var operation = new BldResolveDepsOperation().cooldown(-1);
 
         assertThatIllegalArgumentException()
                 .isThrownBy(() -> operation.applyCooldown(repositoryResolver()))
@@ -74,8 +74,8 @@ public class BldDepsOperationTest {
                 "bld.extensions.deps=io.repaint\\:rangeresolver-bld\\:1.0.0-SNAPSHOT,com.uwyn.rife2:bld-generated-version:0.9.9",
                 "bld.version=3.0.1");
 
-        var updated =
-                BldDepsOperation.updateBldWrapperLines(lines, HashMap.of("io.repaint:rangeresolver-bld", "1.0.1"));
+        var updated = BldResolveDepsOperation.updateBldWrapperLines(
+                lines, HashMap.of("io.repaint:rangeresolver-bld", "1.0.1"));
 
         assertThat(updated)
                 .containsExactly(
@@ -93,14 +93,15 @@ public class BldDepsOperationTest {
                 "# keep me",
                 "bld.version=3.0.1");
 
-        assertThat(BldDepsOperation.stripUpdatedByHeader(lines)).containsExactly("# keep me", "bld.version=3.0.1");
+        assertThat(BldResolveDepsOperation.stripUpdatedByHeader(lines))
+                .containsExactly("# keep me", "bld.version=3.0.1");
     }
 
     @Test
     public void filesWithoutHeaderAreUnchanged() {
         var lines = List.of("# keep me", "bld.version=3.0.1");
 
-        assertThat(BldDepsOperation.stripUpdatedByHeader(lines)).isEqualTo(lines);
+        assertThat(BldResolveDepsOperation.stripUpdatedByHeader(lines)).isEqualTo(lines);
     }
 
     @Test
@@ -116,7 +117,7 @@ public class BldDepsOperationTest {
     public void extensionsWithoutAResolutionAreLeftAlone() throws Exception {
         var lines = List.of("bld.extensions=com.example:other:1.0.0,not-a-coordinate");
 
-        assertThat(BldDepsOperation.updateBldWrapperLines(lines, HashMap.of("com.example:ext", "2.0.0")))
+        assertThat(BldResolveDepsOperation.updateBldWrapperLines(lines, HashMap.of("com.example:ext", "2.0.0")))
                 .containsExactly("bld.extensions=com.example:other:1.0.0,not-a-coordinate");
     }
 
@@ -124,13 +125,14 @@ public class BldDepsOperationTest {
     public void extensionsSeparatedWithSpacesAreUpdated() throws Exception {
         var lines = List.of("bld.extensions.a = com.example:other:1.0.0, com.example:ext:1.0.0");
 
-        assertThat(BldDepsOperation.updateBldWrapperLines(lines, HashMap.of("com.example:ext", "2.0.0")))
+        assertThat(BldResolveDepsOperation.updateBldWrapperLines(lines, HashMap.of("com.example:ext", "2.0.0")))
                 .containsExactly("bld.extensions.a=com.example:other:1.0.0,com.example:ext:2.0.0");
     }
 
     @Test
     public void lockingMovesResolvedArtifactsToLocked() {
-        var locked = BldDepsOperation.lock(parse("resolved com.example:a:1.0.0;", "locked com.example:b:2.0.0;"));
+        var locked =
+                BldResolveDepsOperation.lock(parse("resolved com.example:a:1.0.0;", "locked com.example:b:2.0.0;"));
 
         assertThat(locked.resolved().isEmpty()).isTrue();
         assertThat(locked.locked().map(r -> r.key() + ":" + r.version()).asJava())
@@ -148,11 +150,11 @@ public class BldDepsOperationTest {
                         "resolved com.example:unused:1.0.0;")
                 .resolved();
 
-        assertThat(resolved.filter(BldDepsOperation.usedDependencies(project, true))
+        assertThat(resolved.filter(BldResolveDepsOperation.usedDependencies(project, true))
                         .map(r -> r.key())
                         .asJava())
                 .containsExactlyInAnyOrder("com.example:used", "com.example:tested");
-        assertThat(resolved.filter(BldDepsOperation.usedDependencies(project, false))
+        assertThat(resolved.filter(BldResolveDepsOperation.usedDependencies(project, false))
                         .size())
                 .isEqualTo(3);
     }
@@ -168,7 +170,7 @@ public class BldDepsOperationTest {
                         "bld.extensions=com.example:ext:1.0.0",
                         "bld.version=3.0.1"));
 
-        BldDepsOperation.writeUpdatedBldWrapperProperties(wrapper, parse("resolved com.example:ext:2.0.0;"));
+        BldResolveDepsOperation.writeUpdatedBldWrapperProperties(wrapper, parse("resolved com.example:ext:2.0.0;"));
 
         var lines = Files.readAllLines(wrapper);
         assertThat(lines).hasSize(4);
@@ -184,7 +186,7 @@ public class BldDepsOperationTest {
                 "#Updated by old 0.0.1", "#Sat Dec 12 10:15:30 NZDT 2026", "bld.extensions=com.example:ext:1.0.0");
         Files.write(wrapper, original);
 
-        BldDepsOperation.writeUpdatedBldWrapperProperties(wrapper, parse("resolved com.example:ext:1.0.0;"));
+        BldResolveDepsOperation.writeUpdatedBldWrapperProperties(wrapper, parse("resolved com.example:ext:1.0.0;"));
 
         assertThat(Files.readAllLines(wrapper)).isEqualTo(original);
     }
@@ -193,7 +195,7 @@ public class BldDepsOperationTest {
     public void missingWrapperIsIgnored() throws Exception {
         var wrapper = directory.resolve("bld-wrapper.properties");
 
-        BldDepsOperation.writeUpdatedBldWrapperProperties(wrapper, parse("resolved com.example:ext:1.0.0;"));
+        BldResolveDepsOperation.writeUpdatedBldWrapperProperties(wrapper, parse("resolved com.example:ext:1.0.0;"));
 
         assertThat(wrapper).doesNotExist();
     }

@@ -27,7 +27,7 @@ import rife.bld.BaseProject;
 import rife.bld.dependencies.Scope;
 import rife.bld.operations.AbstractOperation;
 
-public class BldDepsOperation extends AbstractOperation<BldDepsOperation> {
+public class BldResolveDepsOperation extends AbstractOperation<BldResolveDepsOperation> {
 
     static final Path BLD_WRAPPER_PROPERTIES = Path.of("lib", "bld", "bld-wrapper.properties");
 
@@ -39,22 +39,22 @@ public class BldDepsOperation extends AbstractOperation<BldDepsOperation> {
     private boolean lockDeps = false;
     private OptionalInt cooldownOverride = OptionalInt.empty();
 
-    public BldDepsOperation fromProject(BaseProject project) {
+    public BldResolveDepsOperation fromProject(BaseProject project) {
         this.project = project;
         return this;
     }
 
-    public BldDepsOperation filterUsed(boolean filterUsed) {
+    public BldResolveDepsOperation filterUsed(boolean filterUsed) {
         this.filterUsed = filterUsed;
         return this;
     }
 
-    public BldDepsOperation lockDeps(boolean lockDeps) {
+    public BldResolveDepsOperation lockDeps(boolean lockDeps) {
         this.lockDeps = lockDeps;
         return this;
     }
 
-    public BldDepsOperation cooldown(int cooldownDays) {
+    public BldResolveDepsOperation cooldown(int cooldownDays) {
         this.cooldownOverride = OptionalInt.of(cooldownDays);
         return this;
     }

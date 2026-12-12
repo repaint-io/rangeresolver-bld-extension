@@ -29,6 +29,8 @@ import rife.bld.operations.AbstractOperation;
 
 public class BldDepsOperation extends AbstractOperation<BldDepsOperation> {
 
+    static final Path BLD_WRAPPER_PROPERTIES = Path.of("lib", "bld", "bld-wrapper.properties");
+
     public static final Pattern EXTENSION_PATTERN =
             Pattern.compile("(?<key>[a-zA-Z0-9._-]+:[a-zA-Z0-9._-]+):(?<version>[a-zA-Z0-9.-]+)");
 
@@ -65,7 +67,7 @@ public class BldDepsOperation extends AbstractOperation<BldDepsOperation> {
         var rangeResolver = rangeResolver();
 
         var result = repositoryResolver.resolveRanges(rangeResolver, project.pkg(), project.name());
-        var used = getFilteredPredicate(project, filterUsed);
+        var used = usedDependencies(project, filterUsed);
 
         var updated = rangeResolver
                 .withBlacklisted(result.blacklisted().filter(used))
@@ -75,12 +77,11 @@ public class BldDepsOperation extends AbstractOperation<BldDepsOperation> {
 
         if (lockDeps) {
             System.out.println("Locking deps..");
-            var allLocked = updated.locked().appendAll(updated.resolved());
-            updated = updated.withLocked(allLocked).withResolved(List.empty());
+            updated = lock(updated);
         }
 
         writeRangeResolveSource(updated);
-        writeUpdatedBldWrapperProperties(updated);
+        writeUpdatedBldWrapperProperties(BLD_WRAPPER_PROPERTIES, updated);
 
         System.out.println("Dependencies resolved.");
     }
@@ -89,8 +90,12 @@ public class BldDepsOperation extends AbstractOperation<BldDepsOperation> {
         return cooldownOverride.isPresent() ? resolver.withCooldownDays(cooldownOverride.getAsInt()) : resolver;
     }
 
-    private static void writeUpdatedBldWrapperProperties(RangeResolver result) throws IOException {
-        var wrapper = Path.of("lib", "bld", "bld-wrapper.properties");
+    static RangeResolver lock(RangeResolver resolver) {
+        return resolver.withLocked(resolver.locked().appendAll(resolver.resolved()))
+                .withResolved(List.empty());
+    }
+
+    static void writeUpdatedBldWrapperProperties(Path wrapper, RangeResolver result) throws IOException {
         if (Files.exists(wrapper)) {
             var resolved = result.locked()
                     .appendAll(result.resolved())
@@ -160,6 +165,7 @@ public class BldDepsOperation extends AbstractOperation<BldDepsOperation> {
 
     private static String updateExtensionReferences(String value, Map<String, String> resolved) {
         return Arrays.stream(value.split(","))
+                .map(String::strip)
                 .map(extensionSpec -> updateExtensionReference(extensionSpec, resolved))
                 .collect(joining(","));
     }
@@ -180,7 +186,7 @@ public class BldDepsOperation extends AbstractOperation<BldDepsOperation> {
         return extensionSpec;
     }
 
-    private Predicate<Resolved> getFilteredPredicate(BaseProject project, boolean filterUsed) {
+    static Predicate<Resolved> usedDependencies(BaseProject project, boolean filterUsed) {
         if (!filterUsed) {
             return _ -> true;
         }

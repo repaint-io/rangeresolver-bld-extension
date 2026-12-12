@@ -37,14 +37,20 @@ public class BldDeps {
 
     private static void loadResolutions() {
         if (groupedResolutions.isEmpty()) {
-            var rangeResolver = rangeResolver();
-            var resolutions = List.<Resolved>empty()
-                    .appendAll(rangeResolver.resolved())
-                    .appendAll(rangeResolver.deprecated())
-                    .appendAll(rangeResolver.locked());
-
-            groupedResolutions = resolutions.toMap(Resolved::key, identity());
+            groupedResolutions = usableResolutions(rangeResolver());
         }
+    }
+
+    /**
+     * The resolutions a build may depend on, keyed by {@code group:artifact}. Blacklisted artifacts are
+     * deliberately left out, so depending on one fails.
+     */
+    static Map<String, Resolved> usableResolutions(RangeResolver rangeResolver) {
+        return List.<Resolved>empty()
+                .appendAll(rangeResolver.resolved())
+                .appendAll(rangeResolver.deprecated())
+                .appendAll(rangeResolver.locked())
+                .toMap(Resolved::key, identity());
     }
 
     public static RepositoryResolver repositoryResolver() {
@@ -66,10 +72,17 @@ public class BldDeps {
     }
 
     private static File getDepsFile() {
-        File file = new File("bld.deps");
+        return depsFile(new File(""));
+    }
+
+    /**
+     * Prefers {@code bld.deps}, falling back to {@code pom.deps} for projects that haven't renamed it.
+     */
+    static File depsFile(File directory) {
+        var file = new File(directory.getAbsoluteFile(), "bld.deps");
         if (!file.exists()) {
-            file = new File("pom.deps");
+            file = new File(directory.getAbsoluteFile(), "pom.deps");
         }
-        return file.getAbsoluteFile();
+        return file;
     }
 }

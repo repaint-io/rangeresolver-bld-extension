@@ -2,17 +2,28 @@ package io.repaint.rangeresolver.bld;
 
 import static io.repaint.rangeresolver.bld.BldDeps.repositoryResolver;
 import static io.repaint.rangeresolver.bld.BldDepsOperation.EXTENSION_PATTERN;
+import static io.repaint.rangeresolver.bld.TestScripts.parse;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import dev.zazr.collection.HashMap;
 import dev.zazr.control.Option;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import org.assertj.core.api.Fail;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import rife.bld.BaseProject;
+import rife.bld.dependencies.Dependency;
+import rife.bld.dependencies.Scope;
+import rife.bld.dependencies.Version;
 
 public class BldDepsOperationTest {
+
+    @TempDir
+    Path directory;
 
     @Test
     public void keyExtraction() {
@@ -90,5 +101,100 @@ public class BldDepsOperationTest {
         var lines = List.of("# keep me", "bld.version=3.0.1");
 
         assertThat(BldDepsOperation.stripUpdatedByHeader(lines)).isEqualTo(lines);
+    }
+
+    @Test
+    public void extensionPatternAcceptsMixedCaseUnderscoresAndQualifiers() {
+        var matcher = EXTENSION_PATTERN.matcher("com.Example:my_ext-bld:1.2.3-RC1");
+
+        assertThat(matcher.matches()).isTrue();
+        assertThat(matcher.group("key")).isEqualTo("com.Example:my_ext-bld");
+        assertThat(matcher.group("version")).isEqualTo("1.2.3-RC1");
+    }
+
+    @Test
+    public void extensionsWithoutAResolutionAreLeftAlone() throws Exception {
+        var lines = List.of("bld.extensions=com.example:other:1.0.0,not-a-coordinate");
+
+        assertThat(BldDepsOperation.updateBldWrapperLines(lines, HashMap.of("com.example:ext", "2.0.0")))
+                .containsExactly("bld.extensions=com.example:other:1.0.0,not-a-coordinate");
+    }
+
+    @Test
+    public void extensionsSeparatedWithSpacesAreUpdated() throws Exception {
+        var lines = List.of("bld.extensions.a = com.example:other:1.0.0, com.example:ext:1.0.0");
+
+        assertThat(BldDepsOperation.updateBldWrapperLines(lines, HashMap.of("com.example:ext", "2.0.0")))
+                .containsExactly("bld.extensions.a=com.example:other:1.0.0,com.example:ext:2.0.0");
+    }
+
+    @Test
+    public void lockingMovesResolvedArtifactsToLocked() {
+        var locked = BldDepsOperation.lock(parse("resolved com.example:a:1.0.0;", "locked com.example:b:2.0.0;"));
+
+        assertThat(locked.resolved().isEmpty()).isTrue();
+        assertThat(locked.locked().map(r -> r.key() + ":" + r.version()).asJava())
+                .containsExactlyInAnyOrder("com.example:a:1.0.0", "com.example:b:2.0.0");
+    }
+
+    @Test
+    public void onlyDependenciesUsedByTheProjectAreKept() {
+        var project = new BaseProject();
+        project.scope(Scope.compile).include(new Dependency("com.example", "used", Version.parse("1.0.0")));
+        project.scope(Scope.test).include(new Dependency("com.example", "tested", Version.parse("1.0.0")));
+        var resolved = parse(
+                        "resolved com.example:used:1.0.0;",
+                        "resolved com.example:tested:1.0.0;",
+                        "resolved com.example:unused:1.0.0;")
+                .resolved();
+
+        assertThat(resolved.filter(BldDepsOperation.usedDependencies(project, true))
+                        .map(r -> r.key())
+                        .asJava())
+                .containsExactlyInAnyOrder("com.example:used", "com.example:tested");
+        assertThat(resolved.filter(BldDepsOperation.usedDependencies(project, false))
+                        .size())
+                .isEqualTo(3);
+    }
+
+    @Test
+    public void wrapperIsWrittenWithAnUpdatedByHeader() throws Exception {
+        var wrapper = directory.resolve("bld-wrapper.properties");
+        Files.write(
+                wrapper,
+                List.of(
+                        "#Updated by old 0.0.1",
+                        "#Sat Dec 12 10:15:30 NZDT 2026",
+                        "bld.extensions=com.example:ext:1.0.0",
+                        "bld.version=3.0.1"));
+
+        BldDepsOperation.writeUpdatedBldWrapperProperties(wrapper, parse("resolved com.example:ext:2.0.0;"));
+
+        var lines = Files.readAllLines(wrapper);
+        assertThat(lines).hasSize(4);
+        assertThat(lines.get(0)).startsWith("#Updated by ").doesNotContain("old 0.0.1");
+        assertThat(lines.get(1)).matches("#\\w{3} \\w{3} \\d{2} .* \\d{4}");
+        assertThat(lines.subList(2, 4)).containsExactly("bld.extensions=com.example:ext:2.0.0", "bld.version=3.0.1");
+    }
+
+    @Test
+    public void wrapperIsNotRewrittenWhenNothingChanges() throws Exception {
+        var wrapper = directory.resolve("bld-wrapper.properties");
+        var original = List.of(
+                "#Updated by old 0.0.1", "#Sat Dec 12 10:15:30 NZDT 2026", "bld.extensions=com.example:ext:1.0.0");
+        Files.write(wrapper, original);
+
+        BldDepsOperation.writeUpdatedBldWrapperProperties(wrapper, parse("resolved com.example:ext:1.0.0;"));
+
+        assertThat(Files.readAllLines(wrapper)).isEqualTo(original);
+    }
+
+    @Test
+    public void missingWrapperIsIgnored() throws Exception {
+        var wrapper = directory.resolve("bld-wrapper.properties");
+
+        BldDepsOperation.writeUpdatedBldWrapperProperties(wrapper, parse("resolved com.example:ext:1.0.0;"));
+
+        assertThat(wrapper).doesNotExist();
     }
 }

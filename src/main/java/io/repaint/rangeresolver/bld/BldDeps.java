@@ -58,17 +58,19 @@ public class BldDeps {
     }
 
     public static RangeResolver rangeResolver() {
-        try {
-            System.setProperty("slf4j.internal.verbosity", "WARN");
-            var deps = getDepsFile();
-            return RangeResolverProcessor.parseRangeResolver(deps.getName(), new FileReader(deps), "", "");
+        System.setProperty("slf4j.internal.verbosity", "WARN");
+        var deps = getDepsFile();
+        try (var reader = new FileReader(deps)) {
+            return RangeResolverProcessor.parseRangeResolver(deps.getName(), reader, "", "");
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
     }
 
     public static void writeRangeResolveSource(RangeResolver updated) throws IOException {
-        RepositoryWriter.writeRangeResolveSource(updated, new FileWriter(BldDeps.getDepsFile()));
+        try (var writer = new FileWriter(getDepsFile())) {
+            RepositoryWriter.writeRangeResolveSource(updated, writer);
+        }
     }
 
     private static File getDepsFile() {

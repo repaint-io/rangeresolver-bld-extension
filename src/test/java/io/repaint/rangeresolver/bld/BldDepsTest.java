@@ -2,12 +2,14 @@ package io.repaint.rangeresolver.bld;
 
 import static io.repaint.rangeresolver.bld.TestScripts.parse;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import rife.bld.dependencies.Dependency;
 
 public class BldDepsTest {
 
@@ -59,5 +61,44 @@ public class BldDepsTest {
         var resolutions = BldDeps.usableResolutions(parse("blacklisted com.example:bad:1.0.0;"));
 
         assertThat(resolutions.isEmpty()).isTrue();
+    }
+
+    @Test
+    public void resolvedVersionIsUsedOverTheFallback() {
+        var resolutions = BldDeps.Resolutions.of(parse("resolved com.example:a:2.0.0;"));
+
+        assertThat(BldDeps.dep(resolutions, "com.example:a", "1.0.0").version()).hasToString("2.0.0");
+    }
+
+    @Test
+    public void fallbackIsUsedForUnresolvedArtifacts() {
+        Dependency dependency = BldDeps.dep(BldDeps.Resolutions.NONE, "com.example:a", "1.0.0");
+
+        assertThat(dependency.groupId()).isEqualTo("com.example");
+        assertThat(dependency.artifactId()).isEqualTo("a");
+        assertThat(dependency.version()).hasToString("1.0.0");
+    }
+
+    @Test
+    public void unresolvedArtifactsWithoutAFallbackFail() {
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> BldDeps.dep(BldDeps.Resolutions.NONE, "com.example:a", null))
+                .withMessageContaining("com.example:a");
+    }
+
+    @Test
+    public void blacklistedArtifactsFailEvenWithAFallback() {
+        var resolutions = BldDeps.Resolutions.of(parse("blacklisted com.example:bad:1.0.0;"));
+
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> BldDeps.dep(resolutions, "com.example:bad", "1.0.0"))
+                .withMessageContaining("blacklisted");
+    }
+
+    @Test
+    public void fallbackNeedsAGroupAndArtifact() {
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> BldDeps.dep(BldDeps.Resolutions.NONE, "just-an-artifact", "1.0.0"))
+                .withMessageContaining("group:artifact");
     }
 }

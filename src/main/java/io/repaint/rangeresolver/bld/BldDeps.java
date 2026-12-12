@@ -58,8 +58,11 @@ public class BldDeps {
     }
 
     public static RangeResolver rangeResolver() {
+        return rangeResolver(getDepsFile());
+    }
+
+    static RangeResolver rangeResolver(File deps) {
         System.setProperty("slf4j.internal.verbosity", "WARN");
-        var deps = getDepsFile();
         try (var reader = new FileReader(deps)) {
             return RangeResolverProcessor.parseRangeResolver(deps.getName(), reader, "", "");
         } catch (IOException e) {
@@ -73,7 +76,7 @@ public class BldDeps {
         }
     }
 
-    private static File getDepsFile() {
+    static File getDepsFile() {
         return depsFile(new File(""));
     }
 

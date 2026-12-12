@@ -1,0 +1,22 @@
+[tools]
+# Keep bld on the JDK used by the sibling projects and the enforcement tile.
+java = "temurin-26.0.2.1+1"
+"aqua:restechnica/semverbot" = "latest"
+jreleaser = "latest"
+
+[vars]
+release_branch = "main"
+
+[tasks.test]
+description = "Run the tests"
+run = "./bld compile test"
+
+[tasks.build]
+description = "Build the jar, sources jar and javadoc jar"
+run = "./bld jar jar-sources jar-javadoc"
+sources = ["lib/bld/bld-wrapper.properties", "src/**/*"]
+outputs = ["build/dist/rangeresolver-bld-*.jar"]
+
+[tasks.install]
+description = "Install the artifacts in the local Maven repository"
+run = "./bld publish-local"

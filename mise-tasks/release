@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+#MISE description="Tag and publish a release to Maven Central (run via github-release)"
+#MISE hide=true
+#MISE env={RELEASE_BRANCH="{{vars.release_branch}}"}
+#USAGE arg "[mode]" help="semverbot bump mode passed as -m MODE" default="patch"
+set -euo pipefail
+
+if [ "${RELEASE_VIA_GITHUB_RELEASE:-}" != "1" ]; then
+  echo "error: run 'mise run github-release [mode]' instead of 'mise run release'" >&2
+  exit 1
+fi
+if [ -n "$(git status --porcelain --untracked-files=all)" ]; then
+  echo "error: working copy or index has uncommitted changes; commit or stash them before releasing" >&2
+  git status --short --untracked-files=no >&2
+  exit 1
+fi
+
+current_branch_commit="$(jj log --no-graph -r "$RELEASE_BRANCH" -T commit_id)"
+current_parent_commit="$(jj log --no-graph -r @- -T commit_id)"
+if [ "$current_branch_commit" != "$current_parent_commit" ]; then
+  echo "error: current checkout is not based on $RELEASE_BRANCH; checkout/sync the release branch before releasing" >&2
+  exit 1
+fi
+
+# Sign with the default gpg secret key unless sign.key / SIGN_KEY is already configured.
+if [ -z "${SIGN_KEY:-}" ]; then
+  SIGN_KEY="$(gpg --list-secret-keys --with-colons 2>/dev/null | awk -F: '/^sec/ { print $5; exit }')"
+  export SIGN_KEY
+fi
+
+jj b m "$RELEASE_BRANCH" -t @-
+
+sbot release version -m "${usage_mode}"
+version="$(sbot get version)"
+
+# Uploads to the Central Portal and closes the staging repository, leaving the
+# deployment validated but unpublished until it is published on central.sonatype.com.
+./bld -Drelease.version="$version" clean compile test publish

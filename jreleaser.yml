@@ -1,0 +1,28 @@
+project:
+  name: rangeresolver-bld
+  description: RangeResolver bld extension
+  longDescription: bld extension for resolving dependency version ranges with rangeresolver
+  links:
+    homepage: https://github.com/repaint-io/rangeresolver-bld
+  authors:
+    - Mark Derricutt
+  license: APACHE-2.0
+  inceptionYear: "2026"
+  stereotype: NONE
+  languages:
+    java:
+      version: "26"
+      groupId: io.repaint
+      artifactId: rangeresolver-bld
+release:
+  github:
+    overwrite: true
+    branch: main
+    tagName: v{{projectVersion}}
+    releaseName: 'Release v{{projectVersion}}'
+    skipTag: true
+files:
+  artifacts:
+    - path: build/dist/rangeresolver-bld-{{projectVersion}}.jar
+    - path: build/dist/rangeresolver-bld-{{projectVersion}}-sources.jar
+    - path: build/dist/rangeresolver-bld-{{projectVersion}}-javadoc.jar

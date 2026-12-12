@@ -14,7 +14,7 @@ import java.io.*;
 import rife.bld.dependencies.Dependency;
 import rife.bld.dependencies.Version;
 
-public class PomDeps {
+public class BldDeps {
 
     private static final RepositoryResolver repositoryResolver = RepositoryResolver.createRepositoryResolver(
             System.out::println, System.err::println, "build/resolver", "", "", true);
@@ -62,7 +62,7 @@ public class PomDeps {
     }
 
     public static void writeRangeResolveSource(RangeResolver updated) throws IOException {
-        RepositoryWriter.writeRangeResolveSource(updated, new FileWriter(PomDeps.getDepsFile()));
+        RepositoryWriter.writeRangeResolveSource(updated, new FileWriter(BldDeps.getDepsFile()));
     }
 
     private static File getDepsFile() {

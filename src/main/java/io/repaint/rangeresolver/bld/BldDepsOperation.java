@@ -1,8 +1,8 @@
 package io.repaint.rangeresolver.bld;
 
+import static io.repaint.rangeresolver.bld.BldDeps.*;
 import static io.repaint.rangeresolver.bld.GeneratedVersion.PROJECT;
 import static io.repaint.rangeresolver.bld.GeneratedVersion.VERSION;
-import static io.repaint.rangeresolver.bld.PomDeps.*;
 import static java.util.stream.Collectors.joining;
 
 import dev.zazr.collection.List;
@@ -27,7 +27,7 @@ import rife.bld.BaseProject;
 import rife.bld.dependencies.Scope;
 import rife.bld.operations.AbstractOperation;
 
-public class PomDepsOperation extends AbstractOperation<PomDepsOperation> {
+public class BldDepsOperation extends AbstractOperation<BldDepsOperation> {
 
     public static final Pattern EXTENSION_PATTERN =
             Pattern.compile("(?<key>[a-zA-Z0-9._-]+:[a-zA-Z0-9._-]+):(?<version>[a-zA-Z0-9.-]+)");
@@ -37,22 +37,22 @@ public class PomDepsOperation extends AbstractOperation<PomDepsOperation> {
     private boolean lockDeps = false;
     private OptionalInt cooldownOverride = OptionalInt.empty();
 
-    public PomDepsOperation fromProject(BaseProject project) {
+    public BldDepsOperation fromProject(BaseProject project) {
         this.project = project;
         return this;
     }
 
-    public PomDepsOperation filterUsed(boolean filterUsed) {
+    public BldDepsOperation filterUsed(boolean filterUsed) {
         this.filterUsed = filterUsed;
         return this;
     }
 
-    public PomDepsOperation lockDeps(boolean lockDeps) {
+    public BldDepsOperation lockDeps(boolean lockDeps) {
         this.lockDeps = lockDeps;
         return this;
     }
 
-    public PomDepsOperation cooldown(int cooldownDays) {
+    public BldDepsOperation cooldown(int cooldownDays) {
         this.cooldownOverride = OptionalInt.of(cooldownDays);
         return this;
     }

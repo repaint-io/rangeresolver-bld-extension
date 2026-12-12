@@ -1,7 +1,7 @@
 package io.repaint.rangeresolver.bld;
 
-import static io.repaint.rangeresolver.bld.PomDeps.repositoryResolver;
-import static io.repaint.rangeresolver.bld.PomDepsOperation.EXTENSION_PATTERN;
+import static io.repaint.rangeresolver.bld.BldDeps.repositoryResolver;
+import static io.repaint.rangeresolver.bld.BldDepsOperation.EXTENSION_PATTERN;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
@@ -12,7 +12,7 @@ import java.util.List;
 import org.assertj.core.api.Fail;
 import org.junit.jupiter.api.Test;
 
-public class PomDepsOperationTest {
+public class BldDepsOperationTest {
 
     @Test
     public void keyExtraction() {
@@ -27,14 +27,14 @@ public class PomDepsOperationTest {
 
     @Test
     public void cooldownOverridesRepositoryResolver() {
-        var resolver = new PomDepsOperation().cooldown(7).applyCooldown(repositoryResolver());
+        var resolver = new BldDepsOperation().cooldown(7).applyCooldown(repositoryResolver());
 
         assertThat(resolver).extracting("cooldownOverride").isEqualTo(Option.some(Duration.ofDays(7)));
     }
 
     @Test
     public void zeroCooldownDisablesCooldown() {
-        var resolver = new PomDepsOperation().cooldown(0).applyCooldown(repositoryResolver());
+        var resolver = new BldDepsOperation().cooldown(0).applyCooldown(repositoryResolver());
 
         assertThat(resolver).extracting("cooldownOverride").isEqualTo(Option.some(Duration.ZERO));
     }
@@ -43,12 +43,12 @@ public class PomDepsOperationTest {
     public void noCooldownLeavesRepositoryResolverUnchanged() {
         var original = repositoryResolver();
 
-        assertThat(new PomDepsOperation().applyCooldown(original)).isSameAs(original);
+        assertThat(new BldDepsOperation().applyCooldown(original)).isSameAs(original);
     }
 
     @Test
     public void negativeCooldownIsRejected() {
-        var operation = new PomDepsOperation().cooldown(-1);
+        var operation = new BldDepsOperation().cooldown(-1);
 
         assertThatIllegalArgumentException()
                 .isThrownBy(() -> operation.applyCooldown(repositoryResolver()))
@@ -64,7 +64,7 @@ public class PomDepsOperationTest {
                 "bld.version=3.0.1");
 
         var updated =
-                PomDepsOperation.updateBldWrapperLines(lines, HashMap.of("io.repaint:rangeresolver-bld", "1.0.1"));
+                BldDepsOperation.updateBldWrapperLines(lines, HashMap.of("io.repaint:rangeresolver-bld", "1.0.1"));
 
         assertThat(updated)
                 .containsExactly(
@@ -82,13 +82,13 @@ public class PomDepsOperationTest {
                 "# keep me",
                 "bld.version=3.0.1");
 
-        assertThat(PomDepsOperation.stripUpdatedByHeader(lines)).containsExactly("# keep me", "bld.version=3.0.1");
+        assertThat(BldDepsOperation.stripUpdatedByHeader(lines)).containsExactly("# keep me", "bld.version=3.0.1");
     }
 
     @Test
     public void filesWithoutHeaderAreUnchanged() {
         var lines = List.of("# keep me", "bld.version=3.0.1");
 
-        assertThat(PomDepsOperation.stripUpdatedByHeader(lines)).isEqualTo(lines);
+        assertThat(BldDepsOperation.stripUpdatedByHeader(lines)).isEqualTo(lines);
     }
 }

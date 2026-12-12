@@ -12,12 +12,13 @@ import dev.zazr.control.Option.Some;
 import io.repaint.rangeresolver.api.RangeResolver;
 import io.repaint.rangeresolver.api.Resolved;
 import io.repaint.rangeresolver.lang.RepositoryResolver;
-import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
 import java.io.IOException;
+import java.io.StringReader;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Date;
 import java.util.OptionalInt;
 import java.util.Properties;
 import java.util.function.Predicate;
@@ -29,7 +30,7 @@ import rife.bld.operations.AbstractOperation;
 public class PomDepsOperation extends AbstractOperation<PomDepsOperation> {
 
     public static final Pattern EXTENSION_PATTERN =
-            Pattern.compile("(?<key>[a-z0-9.]+:[a-z0-9.]+):(?<version>[a-zA-Z0-9.-]+)");
+            Pattern.compile("(?<key>[a-zA-Z0-9._-]+:[a-zA-Z0-9._-]+):(?<version>[a-zA-Z0-9.-]+)");
 
     private BaseProject project;
     private boolean filterUsed = true;
@@ -89,29 +90,76 @@ public class PomDepsOperation extends AbstractOperation<PomDepsOperation> {
     }
 
     private static void writeUpdatedBldWrapperProperties(RangeResolver result) throws IOException {
-        var wrapper = new File("./lib/bld/bld-wrapper.properties");
-        if (wrapper.exists()) {
+        var wrapper = Path.of("lib", "bld", "bld-wrapper.properties");
+        if (Files.exists(wrapper)) {
             var resolved = result.locked()
                     .appendAll(result.resolved())
                     .appendAll(result.deprecated())
                     .appendAll(result.blacklisted())
                     .toMap(Resolved::key, Resolved::version);
 
-            var properties = new Properties();
-            properties.load(new FileReader(wrapper));
-
-            for (String key : properties.stringPropertyNames()) {
-                if (key.startsWith("bld.extension")) {
-                    properties.put(key, updateExtensionReferences(key, properties, resolved));
-                }
+            var lines = stripUpdatedByHeader(Files.readAllLines(wrapper));
+            var updated = updateBldWrapperLines(lines, resolved);
+            if (!updated.equals(lines)) {
+                var output = new ArrayList<String>(updated.size() + 2);
+                output.add("#Updated by %s %s".formatted(PROJECT, VERSION));
+                output.add("#" + new Date());
+                output.addAll(updated);
+                Files.write(wrapper, output);
             }
-
-            properties.store(new FileWriter(wrapper), "Updated by %s %s".formatted(PROJECT, VERSION));
         }
     }
 
-    private static String updateExtensionReferences(String key, Properties properties, Map<String, String> resolved) {
-        return Arrays.stream(properties.getProperty(key).split(","))
+    private static final Pattern UPDATED_BY_HEADER = Pattern.compile("#\\s*Updated by .*");
+    private static final Pattern DATE_COMMENT =
+            Pattern.compile("#\\w{3} \\w{3} \\d{2} \\d{2}:\\d{2}:\\d{2} \\S+ \\d{4}");
+
+    /**
+     * Removes a leading "Updated by" comment, and the timestamp comment following it, written by a
+     * previous run (or by {@link Properties#store}), so the header doesn't accumulate.
+     */
+    static java.util.List<String> stripUpdatedByHeader(java.util.List<String> lines) {
+        var start = 0;
+        if (start < lines.size()
+                && UPDATED_BY_HEADER.matcher(lines.get(start).strip()).matches()) {
+            start++;
+        }
+        if (start < lines.size()
+                && DATE_COMMENT.matcher(lines.get(start).strip()).matches()) {
+            start++;
+        }
+        return lines.subList(start, lines.size());
+    }
+
+    /**
+     * Rewrites only the {@code bld.extension*} entries, leaving every other line (comments, ordering,
+     * formatting) untouched. {@link Properties#store} is avoided as it escapes {@code :} in values.
+     */
+    static java.util.List<String> updateBldWrapperLines(java.util.List<String> lines, Map<String, String> resolved)
+            throws IOException {
+        var updated = new ArrayList<String>(lines.size());
+        for (String line : lines) {
+            var trimmed = line.strip();
+            if (trimmed.isEmpty() || trimmed.startsWith("#") || trimmed.startsWith("!")) {
+                updated.add(line);
+                continue;
+            }
+
+            var entry = new Properties();
+            entry.load(new StringReader(line));
+            var key = entry.stringPropertyNames().stream().findFirst();
+            if (key.isPresent() && key.get().startsWith("bld.extension")) {
+                updated.add("%s=%s"
+                        .formatted(key.get(), updateExtensionReferences(entry.getProperty(key.get()), resolved)));
+            } else {
+                updated.add(line);
+            }
+        }
+        return updated;
+    }
+
+    private static String updateExtensionReferences(String value, Map<String, String> resolved) {
+        return Arrays.stream(value.split(","))
                 .map(extensionSpec -> updateExtensionReference(extensionSpec, resolved))
                 .collect(joining(","));
     }

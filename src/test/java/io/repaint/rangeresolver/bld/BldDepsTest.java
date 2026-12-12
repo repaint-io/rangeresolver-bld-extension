@@ -32,6 +32,12 @@ public class BldDepsTest {
     }
 
     @Test
+    public void bldDepsIsUsedWhenNeitherExists() {
+        assertThat(BldDeps.depsFile(directory.toFile()))
+                .isEqualTo(directory.resolve("bld.deps").toFile());
+    }
+
+    @Test
     public void depsFileIsAbsolute() {
         assertThat(BldDeps.depsFile(new File("")).isAbsolute()).isTrue();
     }

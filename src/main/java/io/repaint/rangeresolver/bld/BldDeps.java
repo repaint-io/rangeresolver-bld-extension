@@ -81,13 +81,12 @@ public class BldDeps {
     }
 
     /**
-     * Prefers {@code bld.deps}, falling back to {@code pom.deps} for projects that haven't renamed it.
+     * Prefers {@code bld.deps}, falling back to an existing {@code pom.deps} for projects that haven't
+     * renamed it. When neither exists, {@code bld.deps} is the file to create.
      */
     static File depsFile(File directory) {
-        var file = new File(directory.getAbsoluteFile(), "bld.deps");
-        if (!file.exists()) {
-            file = new File(directory.getAbsoluteFile(), "pom.deps");
-        }
-        return file;
+        var bldDeps = new File(directory.getAbsoluteFile(), "bld.deps");
+        var pomDeps = new File(directory.getAbsoluteFile(), "pom.deps");
+        return !bldDeps.exists() && pomDeps.exists() ? pomDeps : bldDeps;
     }
 }

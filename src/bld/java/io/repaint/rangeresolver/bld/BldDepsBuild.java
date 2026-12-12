@@ -3,7 +3,12 @@ package io.repaint.rangeresolver.bld;
 import static rife.bld.dependencies.Repository.*;
 import static rife.bld.dependencies.Scope.*;
 
+import java.lang.reflect.InvocationTargetException;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.util.ArrayList;
 import java.util.List;
+import rife.bld.BaseProject;
 import rife.bld.BuildCommand;
 import rife.bld.Project;
 import rife.bld.dependencies.VersionNumber;
@@ -116,6 +121,35 @@ public class BldDepsBuild extends Project {
                 .fromProject(this)
                 .packageName("io.repaint.rangeresolver.bld")
                 .execute();
+    }
+
+    /**
+     * Runs this project's own verify operation against itself. The build is compiled with only the bld
+     * jars, so the operation is loaded from the freshly compiled classes and the compile and runtime
+     * classpaths instead.
+     */
+    @BuildCommand(value = "verify-deps", summary = "Verifies all dependencies are declared in bld.deps")
+    public void verifyDeps() throws Exception {
+        compile();
+
+        var urls = new ArrayList<URL>();
+        urls.add(buildMainDirectory().toURI().toURL());
+        for (var jar : compileClasspathJars()) {
+            urls.add(jar.toURI().toURL());
+        }
+        for (var jar : runtimeClasspathJars()) {
+            urls.add(jar.toURI().toURL());
+        }
+
+        try (var loader =
+                new URLClassLoader(urls.toArray(URL[]::new), getClass().getClassLoader())) {
+            var operationType = loader.loadClass("io.repaint.rangeresolver.bld.BldVerifyDepsOperation");
+            var operation = operationType.getConstructor().newInstance();
+            operationType.getMethod("fromProject", BaseProject.class).invoke(operation, this);
+            operationType.getMethod("execute").invoke(operation);
+        } catch (InvocationTargetException e) {
+            throw e.getCause() instanceof Exception cause ? cause : e;
+        }
     }
 
     public static void main(String[] args) {

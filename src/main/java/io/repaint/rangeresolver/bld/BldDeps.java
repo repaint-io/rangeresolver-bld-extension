@@ -26,10 +26,8 @@ public class BldDeps {
 
     private static Resolutions resolutions;
 
-    /**
-     * The usable resolutions from the deps file, keyed by {@code group:artifact}, and the keys of the
-     * blacklisted artifacts.
-     */
+    /// The usable resolutions from the deps file, keyed by `group:artifact`, and the keys of the
+    /// blacklisted artifacts.
     record Resolutions(Map<String, Resolved> usable, Set<String> blacklisted) {
         static final Resolutions NONE = new Resolutions(HashMap.empty(), HashSet.empty());
 
@@ -44,11 +42,9 @@ public class BldDeps {
         return dep("%s:%s".formatted(groupId, artifactId));
     }
 
-    /**
-     * The dependency at the version {@code bld.deps} resolves for it.
-     *
-     * @throws IllegalArgumentException if {@code bld.deps} has no usable version for the artifact.
-     */
+    /// The dependency at the version `bld.deps` resolves for it.
+    ///
+    /// @throws IllegalArgumentException if `bld.deps` has no usable version for the artifact.
     public static Dependency dep(String artifactKey) {
         return dep(resolutions(), artifactKey, null);
     }
@@ -57,13 +53,11 @@ public class BldDeps {
         return depOrElse("%s:%s".formatted(groupId, artifactId), fallbackVersion);
     }
 
-    /**
-     * The dependency at the version {@code bld.deps} resolves for it, or at {@code fallbackVersion} if
-     * {@code bld.deps} has no record for it yet. This lets a new dependency be declared before it has been
-     * resolved; once {@code resolve-deps} has run, the resolved version is used.
-     *
-     * @throws IllegalArgumentException if the artifact is blacklisted.
-     */
+    /// The dependency at the version `bld.deps` resolves for it, or at `fallbackVersion` if
+    /// `bld.deps` has no record for it yet. This lets a new dependency be declared before it has been
+    /// resolved; once `resolve-deps` has run, the resolved version is used.
+    ///
+    /// @throws IllegalArgumentException if the artifact is blacklisted.
     public static Dependency depOrElse(String artifactKey, String fallbackVersion) {
         return dep(resolutions(), artifactKey, requireNonNull(fallbackVersion, "fallbackVersion"));
     }
@@ -91,9 +85,7 @@ public class BldDeps {
         };
     }
 
-    /**
-     * Forgets the resolutions read from {@code bld.deps}, so the next lookup reads the file again.
-     */
+    /// Forgets the resolutions read from `bld.deps`, so the next lookup reads the file again.
     static void reload() {
         resolutions = null;
     }
@@ -106,10 +98,8 @@ public class BldDeps {
         return resolutions;
     }
 
-    /**
-     * The resolutions a build may depend on, keyed by {@code group:artifact}. Blacklisted artifacts are
-     * deliberately left out, so depending on one fails.
-     */
+    /// The resolutions a build may depend on, keyed by `group:artifact`. Blacklisted artifacts are
+    /// deliberately left out, so depending on one fails.
     static Map<String, Resolved> usableResolutions(RangeResolver rangeResolver) {
         return List.<Resolved>empty()
                 .appendAll(rangeResolver.resolved())
@@ -149,10 +139,8 @@ public class BldDeps {
         return depsFile(new File(""));
     }
 
-    /**
-     * Prefers {@code bld.deps}, falling back to an existing {@code pom.deps} for projects that haven't
-     * renamed it. When neither exists, {@code bld.deps} is the file to create.
-     */
+    /// Prefers `bld.deps`, falling back to an existing `pom.deps` for projects that haven't
+    /// renamed it. When neither exists, `bld.deps` is the file to create.
     static File depsFile(File directory) {
         var bldDeps = new File(directory.getAbsoluteFile(), "bld.deps");
         var pomDeps = new File(directory.getAbsoluteFile(), "pom.deps");

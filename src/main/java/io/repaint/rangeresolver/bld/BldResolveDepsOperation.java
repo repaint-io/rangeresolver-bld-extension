@@ -90,11 +90,9 @@ public class BldResolveDepsOperation extends AbstractOperation<BldResolveDepsOpe
         System.out.println("Dependencies resolved.");
     }
 
-    /**
-     * Moves the project's dependencies to their new resolutions. The build file read its versions from
-     * {@code bld.deps} before resolution ran, so without this, commands later in the same run, such as
-     * {@code download}, would still see the old versions.
-     */
+    /// Moves the project's dependencies to their new resolutions. The build file read its versions from
+    /// `bld.deps` before resolution ran, so without this, commands later in the same run, such as
+    /// `download`, would still see the old versions.
     static void applyResolutions(BaseProject project, Map<String, Resolved> resolutions) {
         for (var scope : project.dependencies().keySet()) {
             var dependencies = project.dependencies().scope(scope);
@@ -149,10 +147,8 @@ public class BldResolveDepsOperation extends AbstractOperation<BldResolveDepsOpe
     private static final Pattern DATE_COMMENT =
             Pattern.compile("#\\w{3} \\w{3} \\d{2} \\d{2}:\\d{2}:\\d{2} \\S+ \\d{4}");
 
-    /**
-     * Removes a leading "Updated by" comment, and the timestamp comment following it, written by a
-     * previous run (or by {@link Properties#store}), so the header doesn't accumulate.
-     */
+    /// Removes a leading "Updated by" comment, and the timestamp comment following it, written by a
+    /// previous run (or by [Properties#store]), so the header doesn't accumulate.
     static java.util.List<String> stripUpdatedByHeader(java.util.List<String> lines) {
         var start = 0;
         if (start < lines.size()
@@ -166,10 +162,8 @@ public class BldResolveDepsOperation extends AbstractOperation<BldResolveDepsOpe
         return lines.subList(start, lines.size());
     }
 
-    /**
-     * Rewrites only the {@code bld.extension*} entries, leaving every other line (comments, ordering,
-     * formatting) untouched. {@link Properties#store} is avoided as it escapes {@code :} in values.
-     */
+    /// Rewrites only the `bld.extension*` entries, leaving every other line (comments, ordering,
+    /// formatting) untouched. [Properties#store] is avoided as it escapes `:` in values.
     static java.util.List<String> updateBldWrapperLines(java.util.List<String> lines, Map<String, String> resolved)
             throws IOException {
         var updated = new ArrayList<String>(lines.size());

@@ -14,12 +14,10 @@ import rife.bld.dependencies.Version;
 import rife.bld.dependencies.VersionNumber;
 import rife.bld.operations.AbstractOperation;
 
-/**
- * Checks that every dependency of the project is declared in the deps file, the bld counterpart of the
- * Maven plugin's verify goal. A dependency is declared when it is resolved, locked or deprecated, that
- * is, when {@link BldDeps#dep} would accept it. Undeclared dependencies are reported along with a
- * script that can be added to the deps file to declare them.
- */
+/// Checks that every dependency of the project is declared in the deps file, the bld counterpart of the
+/// Maven plugin's verify goal. A dependency is declared when it is resolved, locked or deprecated, that
+/// is, when [BldDeps#dep] would accept it. Undeclared dependencies are reported along with a
+/// script that can be added to the deps file to declare them.
 public class BldVerifyDepsOperation extends AbstractOperation<BldVerifyDepsOperation> {
 
     private BaseProject project;
@@ -30,9 +28,7 @@ public class BldVerifyDepsOperation extends AbstractOperation<BldVerifyDepsOpera
         return this;
     }
 
-    /**
-     * Whether undeclared dependencies fail the operation, or are only reported. Defaults to true.
-     */
+    /// Whether undeclared dependencies fail the operation, or are only reported. Defaults to true.
     public BldVerifyDepsOperation strict(boolean strict) {
         this.strict = strict;
         return this;
@@ -67,9 +63,7 @@ public class BldVerifyDepsOperation extends AbstractOperation<BldVerifyDepsOpera
         return deps.exists() ? BldDeps.usableResolutions(BldDeps.rangeResolver(deps)) : HashMap.empty();
     }
 
-    /**
-     * The project's dependencies, across all scopes, that aren't declared, ordered by key.
-     */
+    /// The project's dependencies, across all scopes, that aren't declared, ordered by key.
     static List<Dependency> undeclaredDependencies(BaseProject project, Map<String, Resolved> declared) {
         var undeclared = new TreeMap<String, Dependency>();
         for (var scope : project.dependencies().keySet()) {
@@ -90,10 +84,8 @@ public class BldVerifyDepsOperation extends AbstractOperation<BldVerifyDepsOpera
                 .collect(joining("\n", "", "\n"));
     }
 
-    /**
-     * Expands a version to a range up to, but excluding, the next major version. Versions that are
-     * already ranges are kept, and versions without a major number are left open ended.
-     */
+    /// Expands a version to a range up to, but excluding, the next major version. Versions that are
+    /// already ranges are kept, and versions without a major number are left open ended.
     static String upperRange(Version version) {
         if (version == null || VersionNumber.UNKNOWN.equals(version)) {
             return "[0,)";

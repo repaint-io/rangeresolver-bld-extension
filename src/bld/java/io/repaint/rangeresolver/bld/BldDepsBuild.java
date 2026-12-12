@@ -26,7 +26,8 @@ public class BldDepsBuild extends Project {
         pkg = "io.repaint.rangeresolver.bld";
         name = "BldDeps";
         archiveBaseName = ARTIFACT_ID;
-        // Releases pass the version computed by semverbot: ./bld -Drelease.version=1.2.3 publish
+        // Releases pass the version computed by semverbot: ./bld
+        // -Drelease.version=1.2.3 publish
         version = VersionNumber.parse(property("release.version", "1.0.0-SNAPSHOT"));
 
         downloadSources = true;
@@ -49,12 +50,14 @@ public class BldDepsBuild extends Project {
                 .include(dependency("org.junit.platform", "junit-platform-console-standalone", version(6, 1, 3)))
                 .include(dependency("org.assertj:assertj-core:4.0.0-M1"));
 
-        // Publishing settings are read from ~/.bld/bld.properties, local.properties, -D options
+        // Publishing settings are read from ~/.bld/bld.properties, local.properties, -D
+        // options
         // or environment variables:
-        //   central.username / CENTRAL_USERNAME   Central Portal user token name
-        //   central.password / CENTRAL_PASSWORD   Central Portal user token password
-        //   sign.key         / SIGN_KEY           gpg key id (the release task defaults it)
-        //   sign.passphrase  / SIGN_PASSPHRASE    optional, otherwise gpg-agent must have it cached
+        // central.username / CENTRAL_USERNAME Central Portal user token name
+        // central.password / CENTRAL_PASSWORD Central Portal user token password
+        // sign.key / SIGN_KEY gpg key id (the release task defaults it)
+        // sign.passphrase / SIGN_PASSPHRASE optional, otherwise gpg-agent must have it
+        // cached
         var centralUser = firstProperty("central.username", "CENTRAL_USERNAME");
         var centralPassword = firstProperty("central.password", "CENTRAL_PASSWORD");
         publishOperation()
@@ -123,11 +126,9 @@ public class BldDepsBuild extends Project {
                 .execute();
     }
 
-    /**
-     * Runs this project's own verify operation against itself. The build is compiled with only the bld
-     * jars, so the operation is loaded from the freshly compiled classes and the compile and runtime
-     * classpaths instead.
-     */
+    /// Runs this project's own verify operation against itself. The build is compiled with only the bld
+    /// jars, so the operation is loaded from the freshly compiled classes and the compile and runtime
+    /// classpaths instead.
     @BuildCommand(value = "verify-deps", summary = "Verifies all dependencies are declared in bld.deps")
     public void verifyDeps() throws Exception {
         compile();

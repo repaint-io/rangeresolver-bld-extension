@@ -3,6 +3,7 @@
 java = "temurin-26.0.2.1+1"
 "aqua:restechnica/semverbot" = "latest"
 jreleaser = "latest"
+"github:openjavaformat/open-java-format" = "21.1.4"
 
 [vars]
 release_branch = "main"

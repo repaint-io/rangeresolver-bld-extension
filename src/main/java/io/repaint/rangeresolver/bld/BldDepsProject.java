@@ -3,13 +3,11 @@ package io.repaint.rangeresolver.bld;
 import rife.bld.BuildCommand;
 import rife.bld.Project;
 
-/**
- * A {@link Project} with commands for managing {@code bld.deps}. bld only finds build commands on the
- * build class and its superclasses, so extend this class instead of {@link Project} to get them.
- * <p>
- * Override {@link #configureResolveDeps} or {@link #configureVerifyDeps} to change how the operations
- * run. If {@code resolve-deps} is configured not to lock, {@code lock-deps} accepts its results.
- */
+/// A [Project] with commands for managing `bld.deps`. bld only finds build commands on the
+/// build class and its superclasses, so extend this class instead of [Project] to get them.
+///
+/// Override [#configureResolveDeps] or [#configureVerifyDeps] to change how the operations
+/// run. If `resolve-deps` is configured not to lock, `lock-deps` accepts its results.
 public abstract class BldDepsProject extends Project {
 
     private final BldResolveDepsOperation resolveDepsOperation = new BldResolveDepsOperation();
@@ -33,18 +31,14 @@ public abstract class BldDepsProject extends Project {
         verifyDepsOperation.executeOnce(() -> configureVerifyDeps(verifyDepsOperation.fromProject(this)));
     }
 
-    /**
-     * Configures the operation run by {@code resolve-deps}. By default, only the records of dependencies
-     * the project uses are kept, and every resolution is locked.
-     */
+    /// Configures the operation run by `resolve-deps`. By default, only the records of dependencies
+    /// the project uses are kept, and every resolution is locked.
     protected void configureResolveDeps(BldResolveDepsOperation operation) {
         operation.filterUsed(true).lockDeps(true);
     }
 
-    /**
-     * Configures the operation run by {@code verify-deps}. By default, undeclared dependencies fail the
-     * build.
-     */
+    /// Configures the operation run by `verify-deps`. By default, undeclared dependencies fail the
+    /// build.
     protected void configureVerifyDeps(BldVerifyDepsOperation operation) {
         operation.strict(true);
     }

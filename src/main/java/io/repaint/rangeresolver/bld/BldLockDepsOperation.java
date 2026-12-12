@@ -4,10 +4,8 @@ import java.io.File;
 import java.io.IOException;
 import rife.bld.operations.AbstractOperation;
 
-/**
- * Moves every {@code resolved} record in the deps file to {@code locked}, accepting the versions the
- * last resolution chose. Nothing is resolved, so no versions change.
- */
+/// Moves every `resolved` record in the deps file to `locked`, accepting the versions the
+/// last resolution chose. Nothing is resolved, so no versions change.
 public class BldLockDepsOperation extends AbstractOperation<BldLockDepsOperation> {
 
     @Override

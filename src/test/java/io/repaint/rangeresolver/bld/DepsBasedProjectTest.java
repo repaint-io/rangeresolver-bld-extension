@@ -5,17 +5,54 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 import rife.bld.BaseProject;
+import rife.bld.BuildCommand;
+import rife.bld.Project;
 import rife.bld.dependencies.Dependency;
 import rife.bld.dependencies.Scope;
 import rife.bld.dependencies.Version;
 
-public class BldDepsProjectTest {
+public class DepsBasedProjectTest {
 
     @Test
     public void depsCommandsAreAvailableToSubclasses() {
-        var project = new BldDepsProject() {};
+        var project = new DepsBasedProject() {};
 
         assertThat(project.buildCommands()).containsKeys("resolve-deps", "lock-deps", "verify-deps");
+    }
+
+    @Test
+    public void depsCommandsAreAvailableToWebSubclasses() {
+        var project = new DepsBasedWebProject() {};
+
+        assertThat(project.buildCommands()).containsKeys("resolve-deps", "lock-deps", "verify-deps", "war", "uberjar");
+    }
+
+    @Test
+    public void depsCommandsAreRegisteredByAnyImplementingProject() {
+        class InterfaceOnly extends Project implements DepsBuildCommands {
+            InterfaceOnly() {
+                registerDepsCommands();
+            }
+        }
+
+        var commands = new InterfaceOnly().buildCommands();
+
+        assertThat(commands).containsKeys("resolve-deps", "lock-deps", "verify-deps");
+        assertThat(commands.get("lock-deps").getHelp().getSummary())
+                .isEqualTo("Locks the resolved versions in bld.deps");
+    }
+
+    @Test
+    public void annotatedCommandsOfTheSameNameAreKept() {
+        class CustomVerify extends DepsBasedProject {
+            @BuildCommand(value = "verify-deps", summary = "Custom")
+            public void customVerify() {}
+        }
+
+        var commands = new CustomVerify().buildCommands();
+
+        assertThat(commands.get("verify-deps").getHelp().getSummary()).isEqualTo("Custom");
+        assertThat(commands).containsKeys("resolve-deps", "lock-deps");
     }
 
     @Test

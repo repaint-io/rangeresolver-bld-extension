@@ -36,6 +36,9 @@ public class BldResolveDepsOperation extends AbstractOperation<BldResolveDepsOpe
     public static final Pattern EXTENSION_PATTERN =
             Pattern.compile("(?<key>[a-zA-Z0-9._-]+:[a-zA-Z0-9._-]+):(?<version>[a-zA-Z0-9.-]+)");
 
+    /// An extension declared without a version, which bld resolves to the latest release itself.
+    static final Pattern UNVERSIONED_EXTENSION_PATTERN = Pattern.compile("[a-zA-Z0-9._-]+:[a-zA-Z0-9._-]+");
+
     private BaseProject project;
     private boolean filterUsed = true;
     private boolean lockDeps = false;
@@ -178,13 +181,23 @@ public class BldResolveDepsOperation extends AbstractOperation<BldResolveDepsOpe
             entry.load(new StringReader(line));
             var key = entry.stringPropertyNames().stream().findFirst();
             if (key.isPresent() && key.get().startsWith("bld.extension")) {
-                updated.add("%s=%s"
-                        .formatted(key.get(), updateExtensionReferences(entry.getProperty(key.get()), resolved)));
+                var value = entry.getProperty(key.get());
+                var references = updateExtensionReferences(value, resolved);
+                // Keep the line as written unless a version changed, so references without a version
+                // (which bld resolves to the latest release itself) never cause a rewrite.
+                updated.add(
+                        references.equals(normalizeExtensionReferences(value))
+                                ? line
+                                : "%s=%s".formatted(key.get(), references));
             } else {
                 updated.add(line);
             }
         }
         return updated;
+    }
+
+    private static String normalizeExtensionReferences(String value) {
+        return Arrays.stream(value.split(",")).map(String::strip).collect(joining(","));
     }
 
     private static String updateExtensionReferences(String value, Map<String, String> resolved) {
@@ -207,7 +220,18 @@ public class BldResolveDepsOperation extends AbstractOperation<BldResolveDepsOpe
             };
         }
 
+        if (UNVERSIONED_EXTENSION_PATTERN.matcher(extensionSpec).matches()) {
+            System.err.println(unversionedExtensionWarning(extensionSpec, resolved));
+        }
+
         return extensionSpec;
+    }
+
+    static String unversionedExtensionWarning(String key, Map<String, String> resolved) {
+        var version = resolved.get(key).getOrElse("NNN");
+        return ("WARNING: bld extension %s has no version, so bld uses whichever release is latest and it is not"
+                        + " updated by rangeresolver; declare it as %s:%s for reproducible builds")
+                .formatted(key, key, version);
     }
 
     static Predicate<Resolved> usedDependencies(BaseProject project, boolean filterUsed) {

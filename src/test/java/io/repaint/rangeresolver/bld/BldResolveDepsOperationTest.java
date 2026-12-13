@@ -192,6 +192,54 @@ public class BldResolveDepsOperationTest {
     }
 
     @Test
+    public void extensionsWithoutAVersionAreLeftAlone() throws Exception {
+        var lines = List.of("bld.extensions.deps=io.repaint:rangeresolver-bld");
+
+        assertThat(BldResolveDepsOperation.updateBldWrapperLines(
+                        lines, HashMap.of("io.repaint:rangeresolver-bld", "1.0.1")))
+                .isEqualTo(lines);
+    }
+
+    @Test
+    public void versionlessExtensionsAreWarnedAbout() throws Exception {
+        var err = new java.io.ByteArrayOutputStream();
+        var original = System.err;
+        System.setErr(new java.io.PrintStream(err, true));
+        try {
+            BldResolveDepsOperation.updateBldWrapperLines(
+                    List.of("bld.extensions.deps=io.repaint:rangeresolver-bld,com.example:other:1.0.0"),
+                    HashMap.of("io.repaint:rangeresolver-bld", "1.0.1"));
+        } finally {
+            System.setErr(original);
+        }
+
+        assertThat(err.toString())
+                .contains("WARNING: bld extension io.repaint:rangeresolver-bld has no version")
+                .contains("io.repaint:rangeresolver-bld:1.0.1")
+                .doesNotContain("com.example:other");
+    }
+
+    @Test
+    public void versionlessWarningSuggestsAPlaceholderWithoutAResolution() {
+        assertThat(BldResolveDepsOperation.unversionedExtensionWarning("com.example:ext", HashMap.empty()))
+                .contains("declare it as com.example:ext:NNN");
+    }
+
+    @Test
+    public void wrapperWithOnlyVersionlessExtensionsIsNotRewritten() throws Exception {
+        var wrapper = directory.resolve("bld-wrapper.properties");
+        var original = List.of(
+                "bld.extensions.deps = io.repaint\\:rangeresolver-bld, com.uwyn.rife2:bld-generated-version:0.9.9",
+                "bld.version=3.0.1");
+        Files.write(wrapper, original);
+
+        BldResolveDepsOperation.writeUpdatedBldWrapperProperties(
+                wrapper, parse("resolved io.repaint:rangeresolver-bld:1.0.1;"));
+
+        assertThat(Files.readAllLines(wrapper)).isEqualTo(original);
+    }
+
+    @Test
     public void missingWrapperIsIgnored() throws Exception {
         var wrapper = directory.resolve("bld-wrapper.properties");
 

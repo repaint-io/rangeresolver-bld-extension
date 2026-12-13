@@ -128,11 +128,7 @@ public class BldResolveDepsOperation extends AbstractOperation<BldResolveDepsOpe
 
     static void writeUpdatedBldWrapperProperties(Path wrapper, RangeResolver result) throws IOException {
         if (Files.exists(wrapper)) {
-            var resolved = result.locked()
-                    .appendAll(result.resolved())
-                    .appendAll(result.deprecated())
-                    .appendAll(result.blacklisted())
-                    .toMap(Resolved::key, Resolved::version);
+            var resolved = BldDeps.usableResolutions(result).mapValues(Resolved::version);
 
             var lines = stripUpdatedByHeader(Files.readAllLines(wrapper));
             var updated = updateBldWrapperLines(lines, resolved);
@@ -154,6 +150,9 @@ public class BldResolveDepsOperation extends AbstractOperation<BldResolveDepsOpe
     /// previous run (or by [Properties#store]), so the header doesn't accumulate.
     static java.util.List<String> stripUpdatedByHeader(java.util.List<String> lines) {
         var start = 0;
+        while (start < lines.size() && lines.get(start).isBlank()) {
+            start++;
+        }
         if (start < lines.size()
                 && UPDATED_BY_HEADER.matcher(lines.get(start).strip()).matches()) {
             start++;

@@ -22,7 +22,7 @@ fi
 case "$answer" in
   [yY] | [yY][eE][sS]) ;;
   *)
-    git tag -d "v$version"
+    git tag -d "v$version" || true
     jj bookmark set "$RELEASE_BRANCH" -r "$original_branch_commit"
     echo "Stopping before the GitHub release; removed local tag v$version and moved $RELEASE_BRANCH back." >&2
     exit 1

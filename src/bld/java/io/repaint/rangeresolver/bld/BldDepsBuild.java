@@ -34,7 +34,7 @@ public class BldDepsBuild extends Project {
         repositories = List.of(MAVEN_LOCAL, MAVEN_CENTRAL, RIFE2_RELEASES);
 
         scope(compile)
-                // SNAPSHOT for default repository support; switch to the release once published
+                // Pinned to a release; switch to a SNAPSHOT to build against unreleased changes
                 .include(dependency("io.repaint:io.repaint.rangeresolver:1.3.0"))
                 // rangeresolver marks Maven Resolver as provided, expecting Maven to supply it
                 // at runtime
@@ -152,7 +152,11 @@ public class BldDepsBuild extends Project {
             operationType.getMethod("fromProject", BaseProject.class).invoke(operation, this);
             operationType.getMethod("execute").invoke(operation);
         } catch (InvocationTargetException e) {
-            throw e.getCause() instanceof Exception cause ? cause : e;
+            switch (e.getCause()) {
+                case Exception cause -> throw cause;
+                case Error cause -> throw cause;
+                case null, default -> throw e;
+            }
         }
     }
 

@@ -121,6 +121,9 @@ public class BldDeps {
     }
 
     static RangeResolver rangeResolver(File deps) {
+        if (!deps.exists()) {
+            throw new IllegalStateException("No dependency file found at " + deps.getPath());
+        }
         System.setProperty("slf4j.internal.verbosity", "WARN");
         try (var reader = new FileReader(deps)) {
             return RangeResolverProcessor.parseRangeResolver(deps.getName(), reader, "", "");

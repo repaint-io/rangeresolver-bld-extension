@@ -25,10 +25,12 @@ fi
 # Sign with the default gpg secret key unless sign.key / SIGN_KEY is already configured.
 if [ -z "${SIGN_KEY:-}" ]; then
   SIGN_KEY="$(gpg --list-secret-keys --with-colons 2>/dev/null | awk -F: '/^sec/ { print $5; exit }')"
+  if [ -z "$SIGN_KEY" ]; then
+    echo "error: no gpg secret key found; set SIGN_KEY to the key to sign with" >&2
+    exit 1
+  fi
   export SIGN_KEY
 fi
-
-jj b m "$RELEASE_BRANCH" -t @-
 
 sbot release version -m "${usage_mode}"
 version="$(sbot get version)"

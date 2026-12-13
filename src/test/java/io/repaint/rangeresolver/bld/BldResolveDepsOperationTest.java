@@ -98,6 +98,25 @@ public class BldResolveDepsOperationTest {
     }
 
     @Test
+    public void headerAfterBlankLinesIsStripped() {
+        var lines = List.of(
+                "", "#Updated by rangeresolver-bld 1.0.0", "#Sat Dec 12 10:15:30 NZDT 2026", "bld.version=3.0.1");
+
+        assertThat(BldResolveDepsOperation.stripUpdatedByHeader(lines)).containsExactly("bld.version=3.0.1");
+    }
+
+    @Test
+    public void wrapperIsNotPinnedToBlacklistedVersions() throws Exception {
+        var wrapper = directory.resolve("bld-wrapper.properties");
+        var original = List.of("bld.extensions=com.example:ext:1.0.0");
+        Files.write(wrapper, original);
+
+        BldResolveDepsOperation.writeUpdatedBldWrapperProperties(wrapper, parse("blacklisted com.example:ext:2.0.0;"));
+
+        assertThat(Files.readAllLines(wrapper)).isEqualTo(original);
+    }
+
+    @Test
     public void filesWithoutHeaderAreUnchanged() {
         var lines = List.of("# keep me", "bld.version=3.0.1");
 

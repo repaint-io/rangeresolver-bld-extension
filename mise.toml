@@ -8,9 +8,13 @@ jreleaser = "latest"
 [vars]
 release_branch = "main"
 
+[tasks.check-format]
+description = "Check for invalid formatting"
+run = "open-java-format --dry-run --set-exit-if-changed $(git ls-files '*.java')"
+
 [tasks.format]
 description = "Reformat source code"
-run = "find . -name \"*.java\" -exec open-java-format -r '{}' +"
+run = "open-java-format --replace $(git ls-files '*.java')"
 
 [tasks.test]
 depends = "format"
@@ -25,5 +29,6 @@ sources = ["lib/bld/bld-wrapper.properties", "src/**/*"]
 outputs = ["build/dist/rangeresolver-bld-*.jar"]
 
 [tasks.install]
+depends = "check-format"
 description = "Install the artifacts in the local Maven repository"
 run = "./bld publish-local"

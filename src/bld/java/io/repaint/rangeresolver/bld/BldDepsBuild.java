@@ -145,7 +145,8 @@ public class BldDepsBuild extends Project {
             urls.add(jar.toURI().toURL());
         }
 
-        try (var loader = new URLClassLoader(urls.toArray(URL[]::new), getClass().getClassLoader())) {
+        try (var loader =
+                new URLClassLoader(urls.toArray(URL[]::new), getClass().getClassLoader())) {
             var operationType = loader.loadClass("io.repaint.rangeresolver.bld.BldVerifyDepsOperation");
             var operation = operationType.getConstructor().newInstance();
             operationType.getMethod("fromProject", BaseProject.class).invoke(operation, this);

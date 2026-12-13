@@ -17,12 +17,16 @@ import io.repaint.rangeresolver.lang.RepositoryResolver;
 import io.repaint.rangeresolver.lang.RepositoryWriter;
 import java.io.*;
 import rife.bld.dependencies.Dependency;
+import rife.bld.dependencies.Repository;
 import rife.bld.dependencies.Version;
 
 public class BldDeps {
 
+    /// Resolves against Maven Central and, like bld itself, RIFE2's repository, besides any repositories
+    /// `bld.deps` declares.
     private static final RepositoryResolver repositoryResolver = RepositoryResolver.createRepositoryResolver(
-            System.out::println, System.err::println, "build/resolver", "", "", true);
+                    System.out::println, System.err::println, "build/resolver", "", "", true)
+            .withDefaultRepositories(Repository.RIFE2_RELEASES.location());
 
     private static Resolutions resolutions;
 

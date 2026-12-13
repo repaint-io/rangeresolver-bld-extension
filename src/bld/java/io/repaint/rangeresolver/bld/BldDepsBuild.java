@@ -34,7 +34,8 @@ public class BldDepsBuild extends Project {
         repositories = List.of(MAVEN_LOCAL, MAVEN_CENTRAL, RIFE2_RELEASES);
 
         scope(compile)
-                .include(dependency("io.repaint:io.repaint.rangeresolver:1.2.3"))
+                // SNAPSHOT for default repository support; switch to the release once published
+                .include(dependency("io.repaint:io.repaint.rangeresolver:1.3.0"))
                 // rangeresolver marks Maven Resolver as provided, expecting Maven to supply it
                 // at runtime
                 .include(dependency("org.apache.maven:maven-resolver-provider:3.10.3"))
@@ -126,8 +127,10 @@ public class BldDepsBuild extends Project {
                 .execute();
     }
 
-    /// Runs this project's own verify operation against itself. The build is compiled with only the bld
-    /// jars, so the operation is loaded from the freshly compiled classes and the compile and runtime
+    /// Runs this project's own verify operation against itself. The build is
+    /// compiled with only the bld
+    /// jars, so the operation is loaded from the freshly compiled classes and the
+    /// compile and runtime
     /// classpaths instead.
     @BuildCommand(value = "verify-deps", summary = "Verifies all dependencies are declared in bld.deps")
     public void verifyDeps() throws Exception {
@@ -142,8 +145,7 @@ public class BldDepsBuild extends Project {
             urls.add(jar.toURI().toURL());
         }
 
-        try (var loader =
-                new URLClassLoader(urls.toArray(URL[]::new), getClass().getClassLoader())) {
+        try (var loader = new URLClassLoader(urls.toArray(URL[]::new), getClass().getClassLoader())) {
             var operationType = loader.loadClass("io.repaint.rangeresolver.bld.BldVerifyDepsOperation");
             var operation = operationType.getConstructor().newInstance();
             operationType.getMethod("fromProject", BaseProject.class).invoke(operation, this);

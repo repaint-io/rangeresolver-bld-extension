@@ -17,6 +17,13 @@ public class BldDepsTest {
     Path directory;
 
     @Test
+    public void rife2ReleasesIsADefaultRepository() {
+        assertThat(BldDeps.repositoryResolver())
+                .extracting("defaultRepositories")
+                .isEqualTo(dev.zazr.collection.List.of("https://repo.rife2.com/releases/"));
+    }
+
+    @Test
     public void bldDepsIsPreferredOverPomDeps() throws Exception {
         Files.writeString(directory.resolve("bld.deps"), "");
         Files.writeString(directory.resolve("pom.deps"), "");

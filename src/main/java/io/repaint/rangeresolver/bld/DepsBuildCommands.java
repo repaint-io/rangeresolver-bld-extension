@@ -35,8 +35,8 @@ public interface DepsBuildCommands {
     /// Removes the project's unused dependencies, as [BaseProject#purge] does.
     void purge() throws Exception;
 
-    /// Adds `resolve-deps`, `lock-deps` and `verify-deps` to the project's build commands. A command
-    /// the project already declares with [rife.bld.BuildCommand] is kept.
+    /// Adds `resolve-deps`, `lock-deps`, `verify-deps` and `update-lower-bounds` to the project's
+    /// build commands. A command the project already declares with [rife.bld.BuildCommand] is kept.
     default void registerDepsCommands() {
         var commands = buildCommands();
         commands.putIfAbsent(
@@ -44,6 +44,11 @@ public interface DepsBuildCommands {
         commands.putIfAbsent("lock-deps", command("Locks the resolved versions in bld.deps", this::lockDeps));
         commands.putIfAbsent(
                 "verify-deps", command("Verifies all dependencies are declared in bld.deps", this::verifyDeps));
+        commands.putIfAbsent(
+                "update-lower-bounds",
+                command(
+                        "Raises the lower bound of each range in bld.deps to its recorded version",
+                        this::updateLowerBounds));
     }
 
     /// Resolves `bld.deps` with the operation [#configureResolveDeps] sets up, then downloads the
@@ -67,6 +72,11 @@ public interface DepsBuildCommands {
         var operation = new BldVerifyDepsOperation().fromProject(depsProject());
         configureVerifyDeps(operation);
         operation.execute();
+    }
+
+    /// Raises the lower bound of each range in `bld.deps` to the version recorded for it.
+    default void updateLowerBounds() throws Exception {
+        new BldUpdateLowerBoundsOperation().execute();
     }
 
     /// Configures the operation run by `resolve-deps`. By default, only the records of dependencies

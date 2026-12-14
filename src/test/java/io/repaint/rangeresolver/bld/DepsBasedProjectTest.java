@@ -17,14 +17,16 @@ public class DepsBasedProjectTest {
     public void depsCommandsAreAvailableToSubclasses() {
         var project = new DepsBasedProject() {};
 
-        assertThat(project.buildCommands()).containsKeys("resolve-deps", "lock-deps", "verify-deps");
+        assertThat(project.buildCommands())
+                .containsKeys("resolve-deps", "lock-deps", "verify-deps", "update-lower-bounds");
     }
 
     @Test
     public void depsCommandsAreAvailableToWebSubclasses() {
         var project = new DepsBasedWebProject() {};
 
-        assertThat(project.buildCommands()).containsKeys("resolve-deps", "lock-deps", "verify-deps", "war", "uberjar");
+        assertThat(project.buildCommands())
+                .containsKeys("resolve-deps", "lock-deps", "verify-deps", "update-lower-bounds", "war", "uberjar");
     }
 
     @Test
@@ -37,7 +39,7 @@ public class DepsBasedProjectTest {
 
         var commands = new InterfaceOnly().buildCommands();
 
-        assertThat(commands).containsKeys("resolve-deps", "lock-deps", "verify-deps");
+        assertThat(commands).containsKeys("resolve-deps", "lock-deps", "verify-deps", "update-lower-bounds");
         assertThat(commands.get("lock-deps").getHelp().getSummary())
                 .isEqualTo("Locks the resolved versions in bld.deps");
     }

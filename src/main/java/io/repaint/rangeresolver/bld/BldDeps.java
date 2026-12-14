@@ -12,10 +12,13 @@ import dev.zazr.control.Option.None;
 import dev.zazr.control.Option.Some;
 import io.repaint.rangeresolver.api.RangeResolver;
 import io.repaint.rangeresolver.api.Resolved;
+import io.repaint.rangeresolver.lang.DependencyPatchWriter;
 import io.repaint.rangeresolver.lang.RangeResolverProcessor;
 import io.repaint.rangeresolver.lang.RepositoryResolver;
 import io.repaint.rangeresolver.lang.RepositoryWriter;
 import java.io.*;
+import java.nio.file.Files;
+import java.time.ZonedDateTime;
 import rife.bld.dependencies.Dependency;
 import rife.bld.dependencies.Repository;
 import rife.bld.dependencies.Version;
@@ -137,9 +140,37 @@ public class BldDeps {
     }
 
     static void writeRangeResolveSource(RangeResolver updated, File deps) throws IOException {
+        writeRangeResolveSource(updated, deps, null, null);
+    }
+
+    /// Rewrites the deps file from `updated` and, unless `patchDirectory` is `null`, writes the
+    /// changes made to it there as git patches, one for each artifact. Patches left there by an
+    /// earlier run are removed. The patches are attributed to `patchAuthor`, as `Name <email>`, or to
+    /// [DependencyPatchWriter#DEFAULT_AUTHOR] if it is `null`.
+    static void writeRangeResolveSource(RangeResolver updated, File deps, File patchDirectory, String patchAuthor)
+            throws IOException {
+        if (patchDirectory == null || !deps.exists()) {
+            try (var writer = new FileWriter(deps)) {
+                RepositoryWriter.writeRangeResolveSource(updated, writer);
+            }
+            return;
+        }
+
+        var originalSource = Files.readString(deps.toPath());
+        var original = RangeResolverProcessor.parseRangeResolver(deps.getName(), Reader.of(originalSource), "", "");
         try (var writer = new FileWriter(deps)) {
             RepositoryWriter.writeRangeResolveSource(updated, writer);
         }
+
+        var patches = DependencyPatchWriter.writePatches(
+                deps.toPath(),
+                originalSource,
+                original,
+                updated,
+                patchDirectory.toPath(),
+                patchAuthor == null ? DependencyPatchWriter.DEFAULT_AUTHOR : patchAuthor,
+                ZonedDateTime.now());
+        System.out.printf("Wrote %d dependency patch(es) to %s%n", patches.size(), patchDirectory.getPath());
     }
 
     static File getDepsFile() {

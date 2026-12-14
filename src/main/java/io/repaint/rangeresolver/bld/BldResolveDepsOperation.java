@@ -12,6 +12,7 @@ import dev.zazr.control.Option.Some;
 import io.repaint.rangeresolver.api.RangeResolver;
 import io.repaint.rangeresolver.api.Resolved;
 import io.repaint.rangeresolver.lang.RepositoryResolver;
+import java.io.File;
 import java.io.IOException;
 import java.io.StringReader;
 import java.nio.file.Files;
@@ -43,6 +44,8 @@ public class BldResolveDepsOperation extends AbstractOperation<BldResolveDepsOpe
     private boolean filterUsed = true;
     private boolean lockDeps = false;
     private OptionalInt cooldownOverride = OptionalInt.empty();
+    private File patchDirectory;
+    private String patchAuthor;
 
     public BldResolveDepsOperation fromProject(BaseProject project) {
         this.project = project;
@@ -56,6 +59,20 @@ public class BldResolveDepsOperation extends AbstractOperation<BldResolveDepsOpe
 
     public BldResolveDepsOperation lockDeps(boolean lockDeps) {
         this.lockDeps = lockDeps;
+        return this;
+    }
+
+    /// Writes the changes made to the deps file as git patches, one for each artifact, to
+    /// `patchDirectory`; `null`, the default, writes none.
+    public BldResolveDepsOperation patchDirectory(File patchDirectory) {
+        this.patchDirectory = patchDirectory;
+        return this;
+    }
+
+    /// The author of the patches written to [#patchDirectory], as `Name <email>`; `null`, the
+    /// default, uses `Range Resolver <rangeresolver@repaint.io>`.
+    public BldResolveDepsOperation patchAuthor(String patchAuthor) {
+        this.patchAuthor = patchAuthor;
         return this;
     }
 
@@ -85,7 +102,7 @@ public class BldResolveDepsOperation extends AbstractOperation<BldResolveDepsOpe
             updated = lock(updated);
         }
 
-        writeRangeResolveSource(updated);
+        writeRangeResolveSource(updated, getDepsFile(), patchDirectory, patchAuthor);
         writeUpdatedBldWrapperProperties(BLD_WRAPPER_PROPERTIES, updated);
         BldDeps.reload();
         applyResolutions(project, BldDeps.usableResolutions(updated));

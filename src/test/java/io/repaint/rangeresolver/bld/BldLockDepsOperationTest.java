@@ -32,6 +32,33 @@ public class BldLockDepsOperationTest {
     }
 
     @Test
+    public void lockedRecordsAreWrittenAsPatches() throws Exception {
+        var deps = directory.resolve("bld.deps");
+        Files.writeString(deps, """
+
+            resolve highest com.example:a:[1.0.0,2.0.0);
+            resolve highest com.example:b:[1.0.0,2.0.0);
+
+            resolved com.example:a:1.2.0;
+            resolved com.example:b:1.3.0;
+            """);
+        var patches = directory.resolve("build/deps-patches");
+
+        BldLockDepsOperation.lock(deps.toFile(), patches.toFile(), "Example <deps@example.com>");
+
+        try (var files = Files.list(patches)) {
+            assertThat(files.map(p -> p.getFileName().toString()).sorted())
+                    .containsExactly(
+                            "0001-build-deps-Locked-com-example-a-at-1-2-0.patch",
+                            "0002-build-deps-Locked-com-example-b-at-1-3-0.patch");
+        }
+        assertThat(Files.readString(patches.resolve("0001-build-deps-Locked-com-example-a-at-1-2-0.patch")))
+                .contains("From: Example <deps@example.com>")
+                .contains("Subject: [PATCH 1/2] build(deps): Locked com.example:a at 1.2.0")
+                .contains("diff --git a/bld.deps b/bld.deps");
+    }
+
+    @Test
     public void depsFileIsUntouchedWhenNothingIsResolved() throws Exception {
         var deps = directory.resolve("bld.deps");
         var original = "locked com.example:b:3.0.0;\n";

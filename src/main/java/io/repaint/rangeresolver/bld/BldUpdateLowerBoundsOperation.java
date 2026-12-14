@@ -18,17 +18,39 @@ import rife.bld.operations.AbstractOperation;
 /// alone, as raising their lower bound would stop older versions being blacklisted.
 public class BldUpdateLowerBoundsOperation extends AbstractOperation<BldUpdateLowerBoundsOperation> {
 
+    private File patchDirectory;
+    private String patchAuthor;
+
+    /// Writes the changes made to the deps file as git patches, one for each artifact, to
+    /// `patchDirectory`; `null`, the default, writes none.
+    public BldUpdateLowerBoundsOperation patchDirectory(File patchDirectory) {
+        this.patchDirectory = patchDirectory;
+        return this;
+    }
+
+    /// The author of the patches written to [#patchDirectory], as `Name <email>`; `null`, the
+    /// default, uses `Range Resolver <rangeresolver@repaint.io>`.
+    public BldUpdateLowerBoundsOperation patchAuthor(String patchAuthor) {
+        this.patchAuthor = patchAuthor;
+        return this;
+    }
+
     @Override
     public void execute() throws Exception {
-        update(BldDeps.getDepsFile());
+        update(BldDeps.getDepsFile(), patchDirectory, patchAuthor);
     }
 
     static void update(File deps) throws IOException {
+        update(deps, null, null);
+    }
+
+    static void update(File deps, File patchDirectory, String patchAuthor) throws IOException {
         if (!deps.exists()) {
             throw new IllegalStateException("No deps file to update: " + deps.getPath());
         }
 
-        BldDeps.writeRangeResolveSource(updateLowerBounds(BldDeps.rangeResolver(deps)), deps);
+        BldDeps.writeRangeResolveSource(
+                updateLowerBounds(BldDeps.rangeResolver(deps)), deps, patchDirectory, patchAuthor);
         BldDeps.reload();
         System.out.println("Updated lower bounds in " + deps.getName() + ".");
     }

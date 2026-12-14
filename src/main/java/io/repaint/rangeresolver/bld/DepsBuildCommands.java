@@ -1,5 +1,7 @@
 package io.repaint.rangeresolver.bld;
 
+import io.repaint.rangeresolver.lang.DependencyPatchWriter;
+import java.io.File;
 import java.util.Map;
 import rife.bld.BaseProject;
 import rife.bld.BuildExecutor;
@@ -54,7 +56,10 @@ public interface DepsBuildCommands {
     /// Resolves `bld.deps` with the operation [#configureResolveDeps] sets up, then downloads the
     /// results and purges what is no longer used.
     default void resolveDeps() throws Exception {
-        var operation = new BldResolveDepsOperation().fromProject(depsProject());
+        var operation = new BldResolveDepsOperation()
+                .fromProject(depsProject())
+                .patchDirectory(depsPatchDirectory())
+                .patchAuthor(depsPatchAuthor());
         configureResolveDeps(operation);
         operation.execute();
         download();
@@ -63,7 +68,10 @@ public interface DepsBuildCommands {
 
     /// Moves every `resolved` record in `bld.deps` to `locked`.
     default void lockDeps() throws Exception {
-        new BldLockDepsOperation().execute();
+        new BldLockDepsOperation()
+                .patchDirectory(depsPatchDirectory())
+                .patchAuthor(depsPatchAuthor())
+                .execute();
     }
 
     /// Checks every dependency is declared in `bld.deps`, with the operation [#configureVerifyDeps]
@@ -76,7 +84,28 @@ public interface DepsBuildCommands {
 
     /// Raises the lower bound of each range in `bld.deps` to the version recorded for it.
     default void updateLowerBounds() throws Exception {
-        new BldUpdateLowerBoundsOperation().execute();
+        new BldUpdateLowerBoundsOperation()
+                .patchDirectory(depsPatchDirectory())
+                .patchAuthor(depsPatchAuthor())
+                .execute();
+    }
+
+    /// The author of the patches written to [#depsPatchDirectory], as `Name <email>`. By default,
+    /// the `depsPatchAuthor` property, as with `./bld -DdepsPatchAuthor='Jo <jo@example.com>'`, or
+    /// `Range Resolver <rangeresolver@repaint.io>` if it is not set.
+    default String depsPatchAuthor() {
+        return depsProject().property("depsPatchAuthor", DependencyPatchWriter.DEFAULT_AUTHOR);
+    }
+
+    /// The directory `resolve-deps`, `lock-deps` and `update-lower-bounds` write the changes they
+    /// make to `bld.deps` to, as git patches, one for each artifact; `null` writes none. By default,
+    /// `build/deps-patches` when the `writeDepsPatches` property is `true`, as with
+    /// `./bld -DwriteDepsPatches=true resolve-deps`, and `null` otherwise.
+    default File depsPatchDirectory() {
+        var project = depsProject();
+        return Boolean.parseBoolean(project.property("writeDepsPatches", "false"))
+                ? new File(project.buildDirectory(), "deps-patches")
+                : null;
     }
 
     /// Configures the operation run by `resolve-deps`. By default, only the records of dependencies

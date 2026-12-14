@@ -32,3 +32,8 @@ outputs = ["build/dist/rangeresolver-bld-*.jar"]
 depends = "check-format"
 description = "Install the artifacts in the local Maven repository"
 run = "./bld publish-local"
+
+[task_config]
+# Shared release tasks (github-release, release). mise caches the clone; run
+# `mise cache clear` to pick up new commits on main.
+includes = ["git::https://github.com/repaint-io/mise-shared-tasks.git//tasks?ref=main"]

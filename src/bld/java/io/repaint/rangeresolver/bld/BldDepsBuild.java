@@ -9,6 +9,7 @@ import rife.bld.Project;
 import rife.bld.dependencies.Dependency;
 import rife.bld.dependencies.VersionGeneric;
 import rife.bld.dependencies.VersionNumber;
+import rife.bld.extension.ErrorProneOperation;
 import rife.bld.extension.GeneratedVersionOperation;
 import rife.bld.publish.PublishDeveloper;
 import rife.bld.publish.PublishLicense;
@@ -135,6 +136,11 @@ public class BldDepsBuild extends Project implements DepsBuildCommands {
             }
         }
         super.publish();
+    }
+
+    @BuildCommand(summary = "Compiles the project with Error Prone")
+    public void errorprone() throws Exception {
+        new ErrorProneOperation().fromProject(this).execute();
     }
 
     @BuildCommand(summary = "Generates version class")

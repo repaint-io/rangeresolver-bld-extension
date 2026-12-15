@@ -59,6 +59,32 @@ public class BldLockDepsOperationTest {
     }
 
     @Test
+    public void patchesCoverEveryCommandInTheRun() throws Exception {
+        var deps = directory.resolve("bld.deps");
+        Files.writeString(deps, """
+
+            resolve highest com.example:a:[1.0.0,2.0.0);
+
+            resolved com.example:a:1.2.0;
+            """);
+        var patches = directory.resolve("build/deps-patches");
+
+        // As `./bld lock-deps update-lower-bounds` would; the second replaces the first's patches.
+        BldLockDepsOperation.lock(deps.toFile(), patches.toFile(), null);
+        BldUpdateLowerBoundsOperation.update(deps.toFile(), patches.toFile(), null);
+
+        try (var files = Files.list(patches)) {
+            assertThat(files.map(p -> p.getFileName().toString()))
+                    .containsExactly("0001-build-deps-Locked-com-example-a-at-1-2-0.patch");
+        }
+        assertThat(Files.readString(patches.resolve("0001-build-deps-Locked-com-example-a-at-1-2-0.patch")))
+                .contains("-resolve highest com.example:a:[1.0.0,2.0.0);")
+                .contains("+resolve highest com.example:a:[1.2.0,2.0.0);")
+                .contains("-resolved com.example:a:1.2.0;")
+                .contains("+locked com.example:a:1.2.0;");
+    }
+
+    @Test
     public void depsFileIsUntouchedWhenNothingIsResolved() throws Exception {
         var deps = directory.resolve("bld.deps");
         var original = "locked com.example:b:3.0.0;\n";

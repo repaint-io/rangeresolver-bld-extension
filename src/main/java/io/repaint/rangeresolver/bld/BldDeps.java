@@ -33,6 +33,9 @@ public class BldDeps {
 
     private static Resolutions resolutions;
 
+    /// Each deps file's contents before this bld run first rewrote it, keyed by its absolute path.
+    private static final java.util.Map<String, String> runStartSources = new java.util.concurrent.ConcurrentHashMap<>();
+
     /// The usable resolutions from the deps file, keyed by `group:artifact`, and the keys of the
     /// blacklisted artifacts.
     record Resolutions(Map<String, Resolved> usable, Set<String> blacklisted) {
@@ -147,6 +150,11 @@ public class BldDeps {
     /// changes made to it there as git patches, one for each artifact. Patches left there by an
     /// earlier run are removed. The patches are attributed to `patchAuthor`, as `Name <email>`, or to
     /// [DependencyPatchWriter#DEFAULT_AUTHOR] if it is `null`.
+    ///
+    /// The patches cover every change made to the deps file in this bld run, not just this command's.
+    /// Each command replaces the patches the one before it wrote, so diffing from the file as the
+    /// previous command left it would lose that command's changes when several, such as
+    /// `resolve-deps lock-deps`, run together.
     static void writeRangeResolveSource(RangeResolver updated, File deps, File patchDirectory, String patchAuthor)
             throws IOException {
         if (patchDirectory == null || !deps.exists()) {
@@ -156,7 +164,7 @@ public class BldDeps {
             return;
         }
 
-        var originalSource = Files.readString(deps.toPath());
+        var originalSource = runStartSource(deps);
         var original = RangeResolverProcessor.parseRangeResolver(deps.getName(), Reader.of(originalSource), "", "");
         try (var writer = new FileWriter(deps)) {
             RepositoryWriter.writeRangeResolveSource(updated, writer);
@@ -171,6 +179,18 @@ public class BldDeps {
                 patchAuthor == null ? DependencyPatchWriter.DEFAULT_AUTHOR : patchAuthor,
                 ZonedDateTime.now());
         System.out.printf("Wrote %d dependency patch(es) to %s%n", patches.size(), patchDirectory.getPath());
+    }
+
+    /// The deps file's contents before this bld run first rewrote it.
+    private static String runStartSource(File deps) throws IOException {
+        var key = deps.getAbsoluteFile().toPath().normalize().toString();
+        var recorded = runStartSources.get(key);
+        if (recorded != null) {
+            return recorded;
+        }
+        var source = Files.readString(deps.toPath());
+        runStartSources.put(key, source);
+        return source;
     }
 
     static File getDepsFile() {

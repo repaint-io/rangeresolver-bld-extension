@@ -27,7 +27,6 @@ import java.util.regex.Pattern;
 import rife.bld.BaseProject;
 import rife.bld.dependencies.Dependency;
 import rife.bld.dependencies.Scope;
-import rife.bld.dependencies.Version;
 import rife.bld.operations.AbstractOperation;
 
 public class BldResolveDepsOperation extends AbstractOperation<BldResolveDepsOperation> {
@@ -124,7 +123,7 @@ public class BldResolveDepsOperation extends AbstractOperation<BldResolveDepsOpe
                     dependencies.add(new Dependency(
                             dependency.groupId(),
                             dependency.artifactId(),
-                            Version.parse(resolved.version()),
+                            BldDeps.version(resolved.version()),
                             dependency.classifier(),
                             dependency.type(),
                             dependency.exclusions(),

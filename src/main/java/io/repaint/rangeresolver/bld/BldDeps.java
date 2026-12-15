@@ -22,6 +22,8 @@ import java.time.ZonedDateTime;
 import rife.bld.dependencies.Dependency;
 import rife.bld.dependencies.Repository;
 import rife.bld.dependencies.Version;
+import rife.bld.dependencies.VersionGeneric;
+import rife.bld.dependencies.VersionNumber;
 
 public class BldDeps {
 
@@ -79,7 +81,7 @@ public class BldDeps {
 
         return switch (resolutions.usable().get(artifactKey)) {
             case Some(var resolved) ->
-                new Dependency(resolved.group(), resolved.artifact(), Version.parse(resolved.version()));
+                new Dependency(resolved.group(), resolved.artifact(), version(resolved.version()));
             case None()
             when fallbackVersion != null -> {
                 System.err.printf(
@@ -89,10 +91,27 @@ public class BldDeps {
                 if (parts.length != 2) {
                     throw new IllegalArgumentException("Expected group:artifact, not " + artifactKey);
                 }
-                yield new Dependency(parts[0], parts[1], Version.parse(fallbackVersion));
+                yield new Dependency(parts[0], parts[1], version(fallbackVersion));
             }
             case None() -> throw new IllegalArgumentException("Unable to resolve version for " + artifactKey);
         };
+    }
+
+    /// The version bld should fetch for `version`.
+    ///
+    /// bld names a snapshot's files by replacing its whole qualifier, so `1.3.1-5-SNAPSHOT` is
+    /// looked for as `1.3.1-SNAPSHOT` (or `1.3.1-<timestamp>-<build>`), losing the `5-`. A snapshot
+    /// with anything before `SNAPSHOT` in its qualifier is given to bld as a plain version instead,
+    /// so it is fetched by its literal name, as `mvn install` puts it in the local repository. Such a
+    /// snapshot can then only come from the local repository, not a remote snapshot repository.
+    static Version version(String version) {
+        var parsed = Version.parse(version);
+        if (parsed instanceof VersionNumber number
+                && number.isSnapshot()
+                && !number.qualifier().equalsIgnoreCase(VersionNumber.SNAPSHOT_QUALIFIER)) {
+            return new VersionGeneric(version);
+        }
+        return parsed;
     }
 
     /// Forgets the resolutions read from `bld.deps`, so the next lookup reads the file again.

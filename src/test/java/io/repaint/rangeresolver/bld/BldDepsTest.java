@@ -24,6 +24,15 @@ public class BldDepsTest {
     }
 
     @Test
+    public void snapshotsWithAQualifierBeforeSnapshotAreFetchedByTheirLiteralName() {
+        assertThat(BldDeps.version("1.3.1-5-SNAPSHOT"))
+                .isInstanceOf(rife.bld.dependencies.VersionGeneric.class)
+                .hasToString("1.3.1-5-SNAPSHOT");
+        assertThat(BldDeps.version("1.3.1-SNAPSHOT")).isInstanceOf(rife.bld.dependencies.VersionNumber.class);
+        assertThat(BldDeps.version("1.3.1")).isInstanceOf(rife.bld.dependencies.VersionNumber.class);
+    }
+
+    @Test
     public void bldDepsIsPreferredOverPomDeps() throws Exception {
         Files.writeString(directory.resolve("bld.deps"), "");
         Files.writeString(directory.resolve("pom.deps"), "");

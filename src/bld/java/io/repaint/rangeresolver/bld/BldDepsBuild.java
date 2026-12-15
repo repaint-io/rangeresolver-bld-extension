@@ -3,26 +3,27 @@ package io.repaint.rangeresolver.bld;
 import static rife.bld.dependencies.Repository.*;
 import static rife.bld.dependencies.Scope.*;
 
-import java.lang.reflect.InvocationTargetException;
-import java.net.URL;
-import java.net.URLClassLoader;
-import java.util.ArrayList;
 import java.util.List;
-import rife.bld.BaseProject;
 import rife.bld.BuildCommand;
 import rife.bld.Project;
+import rife.bld.dependencies.Dependency;
+import rife.bld.dependencies.VersionGeneric;
 import rife.bld.dependencies.VersionNumber;
 import rife.bld.extension.GeneratedVersionOperation;
 import rife.bld.publish.PublishDeveloper;
 import rife.bld.publish.PublishLicense;
 import rife.bld.publish.PublishScm;
 
-public class BldDepsBuild extends Project {
+/// Builds the extension with the released extension's own `bld.deps` commands, so the versions in
+/// `bld.deps` are resolved, locked and verified the way the extension's users manage theirs.
+public class BldDepsBuild extends Project implements DepsBuildCommands {
     private static final String GROUP_ID = "io.repaint";
     private static final String ARTIFACT_ID = "rangeresolver-bld";
     private static final String GITHUB_REPO = "repaint-io/" + ARTIFACT_ID;
 
     public BldDepsBuild() {
+        registerDepsCommands();
+
         pkg = "io.repaint.rangeresolver.bld";
         name = "BldDeps";
         archiveBaseName = ARTIFACT_ID;
@@ -33,23 +34,23 @@ public class BldDepsBuild extends Project {
         downloadSources = true;
         repositories = List.of(MAVEN_LOCAL, MAVEN_CENTRAL, RIFE2_RELEASES);
 
+        // Versions come from bld.deps; `./bld resolve-deps` updates them
         scope(compile)
-                // Pinned to a release; switch to a SNAPSHOT to build against unreleased changes
-                .include(dependency("io.repaint:io.repaint.rangeresolver:1.3.0"))
+                .include(dep("io.repaint:io.repaint.rangeresolver"))
                 // rangeresolver marks Maven Resolver as provided, expecting Maven to supply it
                 // at runtime
-                .include(dependency("org.apache.maven:maven-resolver-provider:3.10.3"))
-                .include(dependency("org.apache.maven.resolver:maven-resolver-connector-basic:2.0.27"))
-                .include(dependency("org.apache.maven.resolver:maven-resolver-transport-apache:2.0.27"))
-                .include(dependency("org.apache.maven.resolver:maven-resolver-transport-file:2.0.27"))
-                .include(dependency("com.uwyn.rife2:bld:3.0.1"));
+                .include(dep("org.apache.maven:maven-resolver-provider"))
+                .include(dep("org.apache.maven.resolver:maven-resolver-connector-basic"))
+                .include(dep("org.apache.maven.resolver:maven-resolver-transport-apache"))
+                .include(dep("org.apache.maven.resolver:maven-resolver-transport-file"))
+                .include(dep("com.uwyn.rife2:bld"));
 
-        scope(runtime).include(dependency("org.slf4j:slf4j-simple:2.0.20"));
+        scope(runtime).include(dep("org.slf4j:slf4j-simple"));
 
         scope(test)
-                .include(dependency("org.junit.jupiter", "junit-jupiter", version(6, 1, 3)))
-                .include(dependency("org.junit.platform", "junit-platform-console-standalone", version(6, 1, 3)))
-                .include(dependency("org.assertj:assertj-core:4.0.0-M1"));
+                .include(dep("org.junit.jupiter:junit-jupiter"))
+                .include(dep("org.junit.platform:junit-platform-console-standalone"))
+                .include(dep("org.assertj:assertj-core"));
 
         // Publishing settings are read from ~/.bld/bld.properties, local.properties, -D
         // options
@@ -85,6 +86,23 @@ public class BldDepsBuild extends Project {
                         .url("https://github.com/" + GITHUB_REPO))
                 .signKey(firstProperty("sign.key", "SIGN_KEY"))
                 .signPassphrase(firstProperty("sign.passphrase", "SIGN_PASSPHRASE"));
+    }
+
+    /// The dependency at the version `bld.deps` resolves for it.
+    ///
+    /// bld 3.0.1 can't fetch a snapshot such as `1.3.1-5-SNAPSHOT`: it names the files by replacing
+    /// the whole qualifier, so it looks for `1.3.1-SNAPSHOT`. The extension's own `BldDeps.dep` works
+    /// round this from its next release; until this build uses that release, it is done here too, by
+    /// giving bld the snapshot as a plain version so it fetches the file `mvn install` put in the
+    /// local repository.
+    private static Dependency dep(String artifactKey) {
+        var dependency = BldDeps.dep(artifactKey);
+        var version = dependency.version();
+        if (version.isSnapshot() && !version.qualifier().equalsIgnoreCase("SNAPSHOT")) {
+            return new Dependency(
+                    dependency.groupId(), dependency.artifactId(), new VersionGeneric(version.toString()));
+        }
+        return dependency;
     }
 
     private String firstProperty(String... names) {
@@ -125,39 +143,6 @@ public class BldDepsBuild extends Project {
                 .fromProject(this)
                 .packageName("io.repaint.rangeresolver.bld")
                 .execute();
-    }
-
-    /// Runs this project's own verify operation against itself. The build is
-    /// compiled with only the bld
-    /// jars, so the operation is loaded from the freshly compiled classes and the
-    /// compile and runtime
-    /// classpaths instead.
-    @BuildCommand(value = "verify-deps", summary = "Verifies all dependencies are declared in bld.deps")
-    public void verifyDeps() throws Exception {
-        compile();
-
-        var urls = new ArrayList<URL>();
-        urls.add(buildMainDirectory().toURI().toURL());
-        for (var jar : compileClasspathJars()) {
-            urls.add(jar.toURI().toURL());
-        }
-        for (var jar : runtimeClasspathJars()) {
-            urls.add(jar.toURI().toURL());
-        }
-
-        try (var loader =
-                new URLClassLoader(urls.toArray(URL[]::new), getClass().getClassLoader())) {
-            var operationType = loader.loadClass("io.repaint.rangeresolver.bld.BldVerifyDepsOperation");
-            var operation = operationType.getConstructor().newInstance();
-            operationType.getMethod("fromProject", BaseProject.class).invoke(operation, this);
-            operationType.getMethod("execute").invoke(operation);
-        } catch (InvocationTargetException e) {
-            switch (e.getCause()) {
-                case Exception cause -> throw cause;
-                case Error cause -> throw cause;
-                case null, default -> throw e;
-            }
-        }
     }
 
     public static void main(String[] args) {

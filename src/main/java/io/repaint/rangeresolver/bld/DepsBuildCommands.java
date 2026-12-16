@@ -39,7 +39,12 @@ public interface DepsBuildCommands {
 
     /// Adds `resolve-deps`, `lock-deps`, `verify-deps` and `update-lower-bounds` to the project's
     /// build commands. A command the project already declares with [rife.bld.BuildCommand] is kept.
+    ///
+    /// Also sets a property for each version recorded in `bld.deps`, such as `guava.version`, which the build can
+    /// read with [BuildExecutor#property] or [System#getProperty]. Properties that are already set are kept.
     default void registerDepsCommands() {
+        BldDeps.loadProperties(depsProject().properties());
+
         var commands = buildCommands();
         commands.putIfAbsent(
                 "resolve-deps", command("Resolves bld.deps, locks the results and downloads them", this::resolveDeps));
@@ -62,6 +67,7 @@ public interface DepsBuildCommands {
                 .patchAuthor(depsPatchAuthor());
         configureResolveDeps(operation);
         operation.execute();
+        BldDeps.loadProperties(depsProject().properties());
         download();
         purge();
     }

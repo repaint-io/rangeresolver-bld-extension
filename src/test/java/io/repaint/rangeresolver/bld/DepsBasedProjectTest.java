@@ -22,6 +22,15 @@ public class DepsBasedProjectTest {
     }
 
     @Test
+    public void versionsFromBldDepsAreAvailableAsPropertiesOnceCommandsAreRegistered() {
+        // The extension's own bld.deps, as the tests run from its directory.
+        var project = new DepsBasedProject() {};
+
+        assertThat(project.property("slf4j-simple.version")).isNotBlank();
+        assertThat(System.getProperty("slf4j-simple.version")).isEqualTo(project.property("slf4j-simple.version"));
+    }
+
+    @Test
     public void depsCommandsAreAvailableToWebSubclasses() {
         var project = new DepsBasedWebProject() {};
 

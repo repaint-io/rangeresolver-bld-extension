@@ -24,6 +24,7 @@ import rife.bld.dependencies.Repository;
 import rife.bld.dependencies.Version;
 import rife.bld.dependencies.VersionGeneric;
 import rife.bld.dependencies.VersionNumber;
+import rife.ioc.HierarchicalProperties;
 
 public class BldDeps {
 
@@ -37,6 +38,10 @@ public class BldDeps {
 
     /// Each deps file's contents before this bld run first rewrote it, keyed by its absolute path.
     private static final java.util.Map<String, String> runStartSources = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /// The version properties set by [#loadProperties], so they can be told apart from those the user gave.
+    private static final java.util.Map<String, String> loadedProperties =
+            new java.util.concurrent.ConcurrentHashMap<>();
 
     /// The usable resolutions from the deps file, keyed by `group:artifact`, and the keys of the
     /// blacklisted artifacts.
@@ -125,6 +130,37 @@ public class BldDeps {
             resolutions = deps.exists() ? Resolutions.of(rangeResolver(deps)) : Resolutions.NONE;
         }
         return resolutions;
+    }
+
+    /// Sets a property for the version of each `resolved`, `locked` and `deprecated` record in `bld.deps`, both in
+    /// `properties` and as a system property. Each is named `<artifactId>.version`, or by the artifact's alias.
+    ///
+    /// bld copies the system properties when the project is created, so setting them alone would not make them
+    /// available from [rife.bld.BuildExecutor#property].
+    static void loadProperties(HierarchicalProperties properties) {
+        loadProperties(resolutions(), properties);
+    }
+
+    /// A property the user has already set, such as with `-D` or in `local.properties`, is kept.
+    static void loadProperties(Resolutions resolutions, HierarchicalProperties properties) {
+        var owners = new java.util.HashMap<String, String>();
+        for (var resolved : resolutions.usable().values().toList().sortBy(Resolved::key)) {
+            var name = resolved.propertyName();
+            var owner = owners.putIfAbsent(name, resolved.key());
+            if (owner != null) {
+                System.err.printf(
+                        "Property %s is the version of %s, not %s. Use an alias to give one of them another name%n",
+                        name, owner, resolved.key());
+                continue;
+            }
+
+            if (properties.contains(name) && !properties.getValueString(name).equals(loadedProperties.get(name))) {
+                continue;
+            }
+            loadedProperties.put(name, resolved.version());
+            properties.put(name, resolved.version());
+            System.setProperty(name, resolved.version());
+        }
     }
 
     /// The resolutions a build may depend on, keyed by `group:artifact`. Blacklisted artifacts are
